@@ -1,0 +1,696 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-accent: #B794F6;
+  --color-accent-light: #D3BCFF;
+  --color-accent-dark: #9061E0;
+  --color-accent-deep: #6A3FB5;
+
+  --color-canvas: #1A0B33;
+  --color-canvas-deep: #100622;
+  --color-canvas-raised: #2A1450;
+  --color-canvas-glow: #3D1D73;
+  --color-on-accent: #14062B;
+
+  --font-sans: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-bengali: "Noto Sans Bengali", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  --accent: #B794F6;
+  --accent-light: #D3BCFF;
+  --accent-dark: #9061E0;
+  --accent-deep: #6A3FB5;
+  --bg-base: #1A0B33;
+  --bg-deep: #100622;
+  --bg-raised: #2A1450;
+  --bg-glow: #3D1D73;
+  --text-on-accent: #14062B;
+  --text-primary: #F5F0FF;
+  --text-secondary: #C6B6E8;
+  --text-muted: #9884BF;
+  --hairline: rgba(183, 148, 246, 0.16);
+  --hairline-strong: rgba(211, 188, 255, 0.28);
+}
+
+html {
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+html[lang="bn"] {
+  font-family: "Noto Sans Bengali", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(106, 63, 181, 0.3), transparent 70%),
+    radial-gradient(ellipse 55% 38% at 88% 22%, rgba(61, 29, 115, 0.28), transparent 65%),
+    radial-gradient(ellipse 55% 36% at 12% 72%, rgba(61, 29, 115, 0.2), transparent 65%);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+/* Lightweight layered purple glass surfaces (no expensive GPU blur per card) */
+.glass-surface {
+  background: linear-gradient(160deg, rgba(44, 21, 82, 0.84) 0%, rgba(24, 10, 48, 0.9) 100%);
+  border: 1px solid var(--hairline);
+}
+
+.glass-surface-strong {
+  background: linear-gradient(165deg, rgba(46, 22, 86, 0.93) 0%, rgba(18, 7, 38, 0.96) 100%);
+  border: 1px solid var(--hairline-strong);
+}
+
+.glass-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-hover:hover {
+  border-color: rgba(211, 188, 255, 0.38);
+  transform: translate3d(0, -2px, 0);
+}
+
+@layer components {
+  .cosmic-input {
+    width: 100%;
+    min-height: 44px;
+    background-color: rgba(16, 6, 34, 0.68);
+    border: 1px solid rgba(183, 148, 246, 0.22);
+    color: #F5F0FF;
+    border-radius: 0.75rem;
+    padding: 0.6875rem 0.9375rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+
+  .cosmic-input::placeholder {
+    color: rgba(152, 132, 191, 0.72);
+  }
+
+  .cosmic-input:focus {
+    outline: none;
+    border-color: #B794F6;
+    background-color: rgba(26, 11, 51, 0.9);
+    box-shadow: 0 0 0 3px rgba(183, 148, 246, 0.2);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Marquee animation for FeaturedSlider (38s endless loop) */
+@keyframes gscitc-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: gscitc-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.marquee-half {
+  display: flex;
+  flex: none;
+  gap: 24px;
+  padding-right: 24px;
+}
+
+.marquee-viewport {
+  padding-block: 26px 30px;
+}
+
+.featured-track-static {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  padding-block: 26px 30px;
+}
+
+.marquee-paused,
+.marquee-viewport:hover .marquee-track,
+.marquee-viewport:focus-within .marquee-track {
+  animation-play-state: paused !important;
+}
+
+.slider-card {
+  position: relative;
+  transform: translate3d(0, var(--card-offset, 0px), 0) rotate(var(--card-rotation, 0deg));
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.featured-card-gradient {
+  background: linear-gradient(
+    to top,
+    rgba(16, 6, 34, 0.99) 0%,
+    rgba(16, 6, 34, 0.9) 34%,
+    rgba(16, 6, 34, 0.42) 67%,
+    rgba(16, 6, 34, 0) 100%
+  );
+}
+
+.slider-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 14px 34px -9px rgba(144, 97, 224, 0.66);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slider-card:hover,
+.slider-card:focus-visible {
+  transform:
+    translate3d(0, calc(var(--card-offset, 0px) - 4px), 0)
+    rotate(var(--card-rotation, 0deg));
+  border-color: rgba(211, 188, 255, 0.55);
+  box-shadow: 0 18px 34px -10px rgba(144, 97, 224, 0.5);
+}
+
+.slider-card:hover::after,
+.slider-card:focus-visible::after {
+  opacity: 1;
+}
+
+/* Skeleton shimmer in purple palette */
+@keyframes gscitc-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-purple {
+  background: linear-gradient(
+    90deg,
+    rgba(42, 20, 80, 0.55) 25%,
+    rgba(106, 63, 181, 0.35) 50%,
+    rgba(42, 20, 80, 0.55) 75%
+  );
+  background-size: 200% 100%;
+  animation: gscitc-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Edge fades for sliders */
+.edge-fade-x {
+  mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #100622;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(144, 97, 224, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(183, 148, 246, 0.72);
+}
+
+/* Visible accessible focus ring */
+:focus-visible {
+  outline: 2px solid #D3BCFF;
+  outline-offset: 2px;
+}
+
+/* Reduced motion support (OS preference + user toggle class) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .marquee-track,
+  .skeleton-purple {
+    animation: none !important;
+  }
+  .slider-card:hover,
+  .slider-card:focus-visible {
+    transform: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .marquee-half,
+  .featured-track-static {
+    gap: 28px;
+  }
+  .marquee-half {
+    padding-right: 28px;
+  }
+}
+
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html.reduce-motion .marquee-track {
+  animation: none !important;
+}
+
+html.reduce-motion .slider-card:hover,
+html.reduce-motion .slider-card:focus-visible {
+  transform: none !important;
+}
+
+/* -------------------------------------------------------------------------
+ * Home Page Constellation Preloader (pure transform & opacity animations)
+ * ------------------------------------------------------------------------- */
+.gsc-preloader {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(106, 63, 181, 0.32) 0%, rgba(42, 20, 80, 0.28) 32%, rgba(16, 6, 34, 0.98) 72%),
+    #100622;
+  opacity: 1;
+  transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+.gsc-preloader-exit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gsc-constellation {
+  position: relative;
+  width: min(84vw, 29vh, 420px);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1);
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.gsc-constellation-exit {
+  transform: scale(1.16);
+}
+
+.gsc-constellation-orbit {
+  position: absolute;
+  inset: 0;
+  animation: gsc-orbit-cw 30s linear infinite;
+  will-change: transform;
+}
+
+@keyframes gsc-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gsc-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Center 132px stage with pulsing solid ring & anticlockwise dashed ring */
+.gsc-center-stage {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  max-width: 58%;
+  max-height: 58%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsc-ring-solid {
+  position: absolute;
+  inset: 8px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(183, 148, 246, 0.65);
+  box-shadow:
+    0 0 24px rgba(183, 148, 246, 0.28),
+    inset 0 0 18px rgba(183, 148, 246, 0.16);
+  animation: gsc-ring-pulse 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes gsc-ring-pulse {
+  0%,
+  100% {
+    transform: scale(0.98);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.gsc-ring-dashed {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1.5px dashed rgba(211, 188, 255, 0.45);
+  animation: gsc-orbit-ccw 38s linear infinite;
+  will-change: transform;
+}
+
+/* Spoke anchor starts at exact centre (50%, 50%) and extends 43% (dot radius) */
+.gsc-spoke-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 43%;
+  height: 1px;
+  transform-origin: left center;
+  transform: rotate(var(--spoke-angle));
+  pointer-events: none;
+}
+
+.gsc-spoke-line {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(183, 148, 246, 0.18),
+    rgba(183, 148, 246, 0.58) 65%,
+    rgba(211, 188, 255, 0.8)
+  );
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: gsc-spoke-draw 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--spoke-delay);
+  will-change: transform;
+}
+
+@keyframes gsc-spoke-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gsc-spoke-pulse-track {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(0, 0, 0);
+  animation: gsc-spoke-travel 2.4s linear infinite;
+  animation-delay: var(--pulse-delay);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.gsc-spoke-pulse {
+  position: absolute;
+  left: -18px;
+  top: 50%;
+  width: 22px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, rgba(211, 188, 255, 0), #D3BCFF 75%, #FFFFFF);
+  box-shadow: 0 0 8px rgba(211, 188, 255, 0.9);
+}
+
+@keyframes gsc-spoke-travel {
+  0% {
+    opacity: 0;
+    transform: translate3d(0%, 0, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* 6 glowing 8px dots + counter-rotating upright labels */
+.gsc-node {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: gsc-node-upright 30s linear infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@keyframes gsc-node-upright {
+  from {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+.gsc-node-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #D3BCFF;
+  box-shadow:
+    0 0 10px 2px rgba(183, 148, 246, 0.85),
+    0 0 22px 4px rgba(183, 148, 246, 0.45);
+}
+
+.gsc-node-label {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #D3BCFF;
+  text-shadow: 0 0 12px rgba(16, 6, 34, 0.95);
+}
+
+@media (max-width: 559px) {
+  .gsc-node-label {
+    display: none;
+  }
+}
+
+/* 3px glowing progress bar (transform scaleX only) */
+.gsc-progress-fill {
+  transform-origin: left center;
+  background: linear-gradient(90deg, #9061E0 0%, #B794F6 55%, #D3BCFF 100%);
+  box-shadow: 0 0 12px rgba(183, 148, 246, 0.85);
+  transition: transform 150ms ease-out;
+  will-change: transform;
+}
+
+/* One-time Home Page entrance after preloader exits: fade in + move up 8px (600ms, 150ms delay) */
+.gsc-home-enter {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+}
+
+.gsc-home-enter-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1) 150ms,
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1) 150ms;
+}
+
+/* Reduced motion: keep constellation completely still and only fade */
+@media (prefers-reduced-motion: reduce) {
+  .gsc-constellation-orbit,
+  .gsc-ring-solid,
+  .gsc-ring-dashed,
+  .gsc-node {
+    animation: none !important;
+  }
+  .gsc-spoke-line {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+  .gsc-spoke-pulse-track {
+    display: none !important;
+  }
+  .gsc-constellation-exit {
+    transform: none !important;
+  }
+  .gsc-home-enter,
+  .gsc-home-enter-active {
+    transform: none !important;
+    transition: opacity 300ms ease !important;
+  }
+}
+
+html.reduce-motion .gsc-constellation-orbit,
+html.reduce-motion .gsc-ring-solid,
+html.reduce-motion .gsc-ring-dashed,
+html.reduce-motion .gsc-node {
+  animation: none !important;
+}
+
+html.reduce-motion .gsc-spoke-line {
+  animation: none !important;
+  transform: scaleX(1) !important;
+}
+
+html.reduce-motion .gsc-spoke-pulse-track {
+  display: none !important;
+}
+
+html.reduce-motion .gsc-constellation-exit {
+  transform: none !important;
+}
+
+html.reduce-motion .gsc-home-enter,
+html.reduce-motion .gsc-home-enter-active {
+  transform: none !important;
+  transition: opacity 300ms ease !important;
+}
+
+/* -------------------------------------------------------------------------
+ * Premium Odometer Counter Strip (HomePage)
+ * ------------------------------------------------------------------------- */
+.gsc-odometer {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+
+.gsc-odometer-slot {
+  position: relative;
+  display: inline-block;
+  height: 1.12em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.gsc-odometer-reel {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gsc-odometer-digit {
+  display: block;
+  height: 1.12em;
+  line-height: 1.12em;
+  text-align: center;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E7D9FF 62%, #C4A8FA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gsc-odometer-static {
+  background: linear-gradient(180deg, #FFFFFF 0%, #E7D9FF 62%, #C4A8FA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gsc-odometer-sep {
+  display: inline-block;
+  height: 1.12em;
+  line-height: 1.12em;
+  color: #D3BCFF;
+}
+
+.gsc-counter-bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.gsc-counter-bar-active {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gsc-odometer-reel {
+    transition: none !important;
+  }
+  .gsc-counter-bar {
+    transition: none !important;
+    transform: scaleX(1) !important;
+  }
+}
+
+html.reduce-motion .gsc-odometer-reel {
+  transition: none !important;
+}
+
+html.reduce-motion .gsc-counter-bar {
+  transition: none !important;
+  transform: scaleX(1) !important;
+}
+
+

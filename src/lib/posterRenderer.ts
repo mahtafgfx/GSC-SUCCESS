@@ -1,0 +1,1165 @@
+import { getPosterImageUrl } from '../config/cloudinary';
+import {
+  COLLEGE_LOGO_URL,
+  GSCITC_LOGO_DARK_BG_URL,
+  GSCITC_LOGO_LIGHT_BG_URL,
+  formatNumber,
+  getInstitutionShortName,
+} from '../data/catalogs';
+import type { PosterSize, PosterTemplate, Story, StoryCategory } from '../types';
+import {
+  drawCategoryBackgroundArtwork,
+  drawCategoryEmblemBadge,
+  resolvePosterTheme,
+} from './posterArtwork';
+import {
+  computeSmartGridLayout,
+  computeTop3MedalMap,
+  getPosterDimensions,
+  paginateForPoster,
+  type CardSlot,
+  type MedalInfo,
+  type MedalRank,
+} from './posterLayout';
+
+export { getPosterDimensions, paginateForPoster };
+
+interface TemplatePalette {
+  bgStops: [string, string, string];
+  titleGlow: string;
+  bottomGlow: string;
+  starColor: string;
+  frameStroke: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  cardFill: string;
+  cardStroke: string;
+  badgeFill: string;
+  badgeText: string;
+  divider: string;
+  footerBg: string;
+  logoRing: string;
+  goldAccent: string;
+  isLight: boolean;
+}
+
+const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
+  'purple-night': {
+    bgStops: ['#0B0419', '#1A0B33', '#2B1254'],
+    titleGlow: 'rgba(183, 148, 246, 0.30)',
+    bottomGlow: 'rgba(106, 63, 181, 0.36)',
+    starColor: 'rgba(211, 188, 255, ',
+    frameStroke: 'rgba(183, 148, 246, 0.28)',
+    textPrimary: '#F7F3FF',
+    textSecondary: '#D6C7F7',
+    textMuted: '#A795CC',
+    cardFill: 'rgba(42, 20, 80, 0.64)',
+    cardStroke: 'rgba(183, 148, 246, 0.28)',
+    badgeFill: 'rgba(183, 148, 246, 0.18)',
+    badgeText: '#E9DDFF',
+    divider: 'rgba(183, 148, 246, 0.26)',
+    footerBg: 'rgba(12, 5, 26, 0.58)',
+    logoRing: 'rgba(211, 188, 255, 0.60)',
+    goldAccent: '#F5C542',
+    isLight: false,
+  },
+  'clean-light': {
+    bgStops: ['#FCFBF8', '#F4F0FC', '#EAE1FA'],
+    titleGlow: 'rgba(144, 97, 224, 0.14)',
+    bottomGlow: 'rgba(183, 148, 246, 0.20)',
+    starColor: 'rgba(106, 63, 181, ',
+    frameStroke: 'rgba(106, 63, 181, 0.24)',
+    textPrimary: '#1A0B33',
+    textSecondary: '#4A2C82',
+    textMuted: '#6E5A94',
+    cardFill: 'rgba(255, 255, 255, 0.94)',
+    cardStroke: 'rgba(106, 63, 181, 0.20)',
+    badgeFill: 'rgba(106, 63, 181, 0.10)',
+    badgeText: '#4A2C82',
+    divider: 'rgba(106, 63, 181, 0.20)',
+    footerBg: 'rgba(255, 255, 255, 0.72)',
+    logoRing: 'rgba(106, 63, 181, 0.35)',
+    goldAccent: '#D99E1B',
+    isLight: true,
+  },
+  'gold-celebration': {
+    bgStops: ['#0E051D', '#1B0A34', '#2A114B'],
+    titleGlow: 'rgba(245, 197, 66, 0.22)',
+    bottomGlow: 'rgba(144, 97, 224, 0.28)',
+    starColor: 'rgba(250, 224, 142, ',
+    frameStroke: 'rgba(245, 197, 66, 0.40)',
+    textPrimary: '#FFFDF7',
+    textSecondary: '#DDD0F7',
+    textMuted: '#B3A0D4',
+    cardFill: 'rgba(34, 15, 66, 0.80)',
+    cardStroke: 'rgba(245, 197, 66, 0.30)',
+    badgeFill: 'rgba(245, 197, 66, 0.15)',
+    badgeText: '#F8DA7E',
+    divider: 'rgba(245, 197, 66, 0.34)',
+    footerBg: 'rgba(10, 4, 22, 0.68)',
+    logoRing: 'rgba(245, 197, 66, 0.72)',
+    goldAccent: '#F5C542',
+    isLight: false,
+  },
+};
+
+const MEDAL_STYLES: Record<
+  MedalRank,
+  { border: string; ring: string; badgeBg: string; badgeText: string; tint: string }
+> = {
+  1: {
+    border: '#F5C542',
+    ring: '#F7D266',
+    badgeBg: '#F5C542',
+    badgeText: '#1A0B33',
+    tint: 'rgba(245, 197, 66, 0.12)',
+  },
+  2: {
+    border: '#D5DDEA',
+    ring: '#E4EAF4',
+    badgeBg: '#DCE3EE',
+    badgeText: '#1A0B33',
+    tint: 'rgba(213, 221, 234, 0.10)',
+  },
+  3: {
+    border: '#E09A63',
+    ring: '#E8AC7D',
+    badgeBg: '#E09A63',
+    badgeText: '#1A0B33',
+    tint: 'rgba(224, 154, 99, 0.11)',
+  },
+};
+
+// Only cache successfully loaded images so transient CORS/network hiccups can retry cleanly.
+const imageCache = new Map<string, HTMLImageElement>();
+
+export async function waitForFonts(): Promise<void> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await Promise.all([
+        document.fonts.load('400 24px "Inter"'),
+        document.fonts.load('600 24px "Inter"'),
+        document.fonts.load('700 32px "Inter"'),
+        document.fonts.load('800 54px "Inter"'),
+        document.fonts.load('500 24px "Noto Sans Bengali"'),
+        document.fonts.load('600 24px "Noto Sans Bengali"'),
+        document.fonts.load('700 36px "Noto Sans Bengali"'),
+        document.fonts.load('800 48px "Noto Sans Bengali"'),
+      ]);
+      await document.fonts.ready;
+    } catch {
+      // continue if font load rejects
+    }
+  }
+}
+
+function tryLoadImage(url: string, crossOrigin: boolean, timeoutMs = 8000): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (crossOrigin) img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    const timer = window.setTimeout(() => {
+      img.onload = null;
+      img.onerror = null;
+      resolve(null);
+    }, timeoutMs);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve(img);
+      } else {
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
+async function loadImage(url: string, crossOrigin: boolean): Promise<HTMLImageElement | null> {
+  if (!url) return null;
+  const cached = imageCache.get(url);
+  if (cached) return cached;
+
+  let img = await tryLoadImage(url, crossOrigin);
+  // Retry once with a fresh cache-busted CORS request if first attempt hit a stale non-CORS entry
+  if (!img && crossOrigin && /^https:\/\//i.test(url)) {
+    const sep = url.includes('?') ? '&' : '?';
+    img = await tryLoadImage(`${url}${sep}_r=${Date.now()}`, true, 8000);
+  }
+  if (img) {
+    imageCache.set(url, img);
+  }
+  return img;
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawContainImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  x: number,
+  y: number,
+  boxSize: number
+) {
+  if (!img || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
+  const ratio = Math.min(boxSize / img.naturalWidth, boxSize / img.naturalHeight);
+  const drawW = img.naturalWidth * ratio;
+  const drawH = img.naturalHeight * ratio;
+  ctx.drawImage(img, x + (boxSize - drawW) / 2, y + (boxSize - drawH) / 2, drawW, drawH);
+}
+
+function drawPosterBackground(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  palette: TemplatePalette,
+  categories: StoryCategory[]
+) {
+  const grad = ctx.createLinearGradient(0, 0, width * 0.35, height);
+  grad.addColorStop(0, palette.bgStops[0]);
+  grad.addColorStop(0.55, palette.bgStops[1]);
+  grad.addColorStop(1, palette.bgStops[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Soft light behind title
+  const titleGlow = ctx.createRadialGradient(
+    width * 0.5,
+    130,
+    20,
+    width * 0.5,
+    130,
+    width * 0.58
+  );
+  titleGlow.addColorStop(0, palette.titleGlow);
+  titleGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = titleGlow;
+  ctx.fillRect(0, 0, width, height * 0.6);
+
+  // Soft ambient bottom glow
+  const bottomGlow = ctx.createRadialGradient(
+    width * 0.8,
+    height * 0.9,
+    20,
+    width * 0.8,
+    height * 0.9,
+    width * 0.52
+  );
+  bottomGlow.addColorStop(0, palette.bottomGlow);
+  bottomGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bottomGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle deterministic starfield
+  const starCount = palette.isLight ? 20 : 48;
+  for (let i = 0; i < starCount; i += 1) {
+    const sx = (((i * 211 + 37) % 1000) / 1000) * width;
+    const sy = (((i * 389 + 73) % 1000) / 1000) * height;
+    const r = ((i * 17) % 3) * 0.55 + 0.7;
+    const alpha = palette.isLight ? 0.07 + (i % 4) * 0.025 : 0.14 + (i % 5) * 0.045;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = `${palette.starColor}${alpha.toFixed(2)})`;
+    ctx.fill();
+  }
+
+  // Category-themed line artwork strictly in corners and margins
+  const theme = resolvePosterTheme(categories);
+  drawCategoryBackgroundArtwork(ctx, width, height, theme, palette.isLight);
+
+  // Wide margin outer frame line
+  ctx.save();
+  roundRect(ctx, 28, 28, width - 56, height - 56, 26);
+  ctx.strokeStyle = palette.frameStroke;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function initialsOf(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+/**
+ * Fits text inside maxWidth without ellipsis cutting.
+ * Shrinks smoothly, then wraps cleanly to 2 balanced lines if needed.
+ */
+function layoutTextLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxFontSize: number,
+  minFontSize: number,
+  fontWeight: number,
+  maxLines = 2
+): { fontSize: number; lines: string[] } {
+  const clean = text.trim();
+  if (!clean) return { fontSize: maxFontSize, lines: [] };
+
+  for (let size = maxFontSize; size >= minFontSize; size -= 1) {
+    ctx.font = `${fontWeight} ${size}px "Inter", "Noto Sans Bengali", sans-serif`;
+    if (ctx.measureText(clean).width <= maxWidth) {
+      return { fontSize: size, lines: [clean] };
+    }
+  }
+
+  if (maxLines >= 2) {
+    const words = clean.split(/\s+/);
+    if (words.length >= 2) {
+      for (let size = Math.max(minFontSize, maxFontSize - 2); size >= Math.max(11, minFontSize - 3); size -= 1) {
+        ctx.font = `${fontWeight} ${size}px "Inter", "Noto Sans Bengali", sans-serif`;
+        let bestSplit = -1;
+        let bestDiff = Infinity;
+        for (let i = 1; i < words.length; i += 1) {
+          const l1 = words.slice(0, i).join(' ');
+          const l2 = words.slice(i).join(' ');
+          const w1 = ctx.measureText(l1).width;
+          const w2 = ctx.measureText(l2).width;
+          if (w1 <= maxWidth && w2 <= maxWidth) {
+            const diff = Math.abs(w1 - w2);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestSplit = i;
+            }
+          }
+        }
+        if (bestSplit !== -1) {
+          return {
+            fontSize: size,
+            lines: [words.slice(0, bestSplit).join(' '), words.slice(bestSplit).join(' ')],
+          };
+        }
+      }
+    }
+  }
+
+  const fallbackSize = Math.max(11, minFontSize - 2);
+  return { fontSize: fallbackSize, lines: [clean] };
+}
+
+function drawCroppedPhoto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  fallbackName: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  shape: 'rounded' | 'circle',
+  radius: number,
+  ringColor: string,
+  ringWidth: number
+) {
+  ctx.save();
+  if (shape === 'circle') {
+    const r = Math.min(w, h) / 2;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+    ctx.closePath();
+  } else {
+    roundRect(ctx, x, y, w, h, radius);
+  }
+  ctx.clip();
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const targetRatio = w / h;
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = img.naturalWidth;
+    let sh = img.naturalHeight;
+    if (imgRatio > targetRatio) {
+      sw = img.naturalHeight * targetRatio;
+      sx = (img.naturalWidth - sw) / 2;
+    } else {
+      sh = img.naturalWidth / targetRatio;
+      sy = Math.max(0, (img.naturalHeight - sh) * 0.14);
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  } else {
+    const avGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    avGrad.addColorStop(0, '#6A3FB5');
+    avGrad.addColorStop(1, '#241046');
+    ctx.fillStyle = avGrad;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#F5F0FF';
+    ctx.font = `700 ${Math.round(Math.min(w, h) * 0.32)}px "Inter", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(initialsOf(fallbackName), x + w / 2, y + h / 2 + 2);
+  }
+  ctx.restore();
+
+  // Crisp inner ring
+  ctx.save();
+  if (shape === 'circle') {
+    const r = Math.min(w, h) / 2;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+  } else {
+    roundRect(ctx, x, y, w, h, radius);
+  }
+  ctx.strokeStyle = ringColor;
+  ctx.lineWidth = ringWidth;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function getWebsiteHost(siteDomainSetting?: string): string {
+  const cleanDomain = (siteDomainSetting || '').trim();
+  if (cleanDomain) {
+    try {
+      const normalized = cleanDomain.includes('://') ? cleanDomain : `https://${cleanDomain}`;
+      return new URL(normalized).host;
+    } catch {
+      return cleanDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    }
+  }
+  const envUrl = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim();
+  if (envUrl) {
+    try {
+      return new URL(envUrl).host;
+    } catch {
+      return envUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    }
+  }
+  if (typeof window !== 'undefined' && window.location.host) {
+    const host = window.location.host;
+    // Never print long preview / dev sandbox URLs on shareable posters
+    if (!host.includes('.run.app') && !host.startsWith('localhost') && !host.startsWith('127.')) {
+      return host;
+    }
+  }
+  return 'gscsuccess.org';
+}
+
+function deduplicateParts(parts: (string | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    const trimmed = (part || '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function drawStudentCard(
+  ctx: CanvasRenderingContext2D,
+  slot: CardSlot,
+  story: Story,
+  img: HTMLImageElement | null,
+  medal: MedalInfo | undefined,
+  palette: TemplatePalette,
+  lang: 'en' | 'bn',
+  showCategoryBadge: boolean
+) {
+  const { x, y, w, h, tier, shape } = slot;
+  const medalStyle = medal ? MEDAL_STYLES[medal.rank] : null;
+  const cardRadius = tier === 'hero' ? 28 : tier === 'compact' ? 18 : 22;
+
+  // Card background
+  ctx.save();
+  roundRect(ctx, x, y, w, h, cardRadius);
+  ctx.fillStyle = medalStyle && !palette.isLight ? medalStyle.tint : palette.cardFill;
+  ctx.fill();
+  if (medalStyle && palette.isLight) {
+    ctx.fillStyle = palette.cardFill;
+    ctx.fill();
+  }
+  ctx.strokeStyle = medalStyle ? medalStyle.border : palette.cardStroke;
+  ctx.lineWidth = medalStyle ? 2.5 : 1.3;
+  ctx.stroke();
+  ctx.restore();
+
+  // Top-left medal badge showing rank AND exam/unit (e.g. "#1 MBBS", "#1 BDS", "#2 BUET")
+  if (medalStyle && medal) {
+    const badgeLabel = medal.unitLabel ? `#${medal.rank} ${medal.unitLabel}` : `#${medal.rank}`;
+    const fontSize = tier === 'compact' ? 11 : 13;
+    ctx.save();
+    ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
+    const bw = Math.min(w - (showCategoryBadge ? 54 : 24), ctx.measureText(badgeLabel).width + (tier === 'compact' ? 16 : 22));
+    const bh = tier === 'compact' ? 22 : 26;
+    const bx = x + 10;
+    const by = y + 10;
+    roundRect(ctx, bx, by, bw, bh, bh / 2);
+    ctx.fillStyle = medalStyle.badgeBg;
+    ctx.fill();
+    ctx.fillStyle = medalStyle.badgeText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeLabel, bx + bw / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // Optional category icon badge on mixed-category posters
+  if (showCategoryBadge) {
+    const badgeRadius = tier === 'compact' ? 13 : 16;
+    drawCategoryEmblemBadge(
+      ctx,
+      story.category,
+      x + w - badgeRadius - 10,
+      y + badgeRadius + 10,
+      badgeRadius,
+      palette.isLight
+    );
+  }
+
+  const displayName =
+    lang === 'bn' && story.nameBn?.trim() ? story.nameBn.trim() : story.nameEn;
+  const shortInst = getInstitutionShortName(story.institution);
+  const meritText =
+    typeof story.meritPosition === 'number' && story.meritPosition > 0
+      ? lang === 'bn'
+        ? `মেধাক্রম #${formatNumber(story.meritPosition, lang)}`
+        : `Merit #${story.meritPosition}`
+      : '';
+
+  const padX = tier === 'compact' ? 12 : tier === 'hero' ? 38 : 18;
+  const textReserve =
+    tier === 'hero' ? 168 : tier === 'podium' ? 116 : tier === 'standard' ? 102 : 76;
+  const topPad = medalStyle ? (tier === 'compact' ? 36 : 42) : tier === 'hero' ? 34 : tier === 'compact' ? 14 : 20;
+  const maxPhotoH = Math.max(58, h - topPad - textReserve);
+  const maxPhotoW = w - padX * 2;
+
+  let pw = maxPhotoW;
+  let ph = maxPhotoH;
+  if (shape === 'circle') {
+    const side = Math.min(maxPhotoW, maxPhotoH);
+    pw = side;
+    ph = side;
+  } else {
+    const desiredRatio = 4 / 5;
+    if (pw / ph > desiredRatio) {
+      pw = ph * desiredRatio;
+    } else {
+      ph = pw / desiredRatio;
+    }
+  }
+  const px = x + (w - pw) / 2;
+  const py = y + topPad + (maxPhotoH - ph) / 2;
+
+  drawCroppedPhoto(
+    ctx,
+    img,
+    story.nameEn,
+    px,
+    py,
+    pw,
+    ph,
+    shape,
+    tier === 'hero' ? 24 : 16,
+    medalStyle ? medalStyle.ring : palette.isLight ? 'rgba(106,63,181,0.32)' : 'rgba(211,188,255,0.45)',
+    medalStyle ? 3.5 : 2
+  );
+
+  const cx = x + w / 2;
+  const textMaxW = w - (tier === 'compact' ? 14 : 24);
+  let cursorY = py + ph + (tier === 'hero' ? 22 : tier === 'compact' ? 8 : 12);
+
+  const nameMax = tier === 'hero' ? 40 : tier === 'podium' ? 25 : tier === 'standard' ? 21 : 15;
+  const nameMin = tier === 'hero' ? 24 : tier === 'podium' ? 15 : tier === 'standard' ? 13 : 11;
+  const nameLayout = layoutTextLines(ctx, displayName, textMaxW, nameMax, nameMin, 700, 2);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = `700 ${nameLayout.fontSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+  const lineStep = Math.round(nameLayout.fontSize * 1.18);
+  for (const line of nameLayout.lines) {
+    ctx.fillText(line, cx, cursorY);
+    cursorY += lineStep;
+  }
+
+  cursorY += tier === 'hero' ? 8 : tier === 'compact' ? 2 : 4;
+
+  const instSize = tier === 'hero' ? 26 : tier === 'podium' ? 18 : tier === 'standard' ? 15.5 : 12.5;
+  ctx.fillStyle = medalStyle && !palette.isLight ? medalStyle.ring : palette.textSecondary;
+  ctx.font = `700 ${instSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+  ctx.fillText(shortInst, cx, cursorY);
+  cursorY += instSize + (tier === 'hero' ? 12 : tier === 'compact' ? 4 : 7);
+
+  if (meritText) {
+    const badgeFont = tier === 'hero' ? 21 : tier === 'podium' ? 14 : tier === 'standard' ? 13 : 11;
+    ctx.font = `700 ${badgeFont}px "Inter", "Noto Sans Bengali", sans-serif`;
+    const bw = Math.min(textMaxW, ctx.measureText(meritText).width + (tier === 'hero' ? 32 : 20));
+    const bh = tier === 'hero' ? 38 : tier === 'compact' ? 20 : 25;
+    const bx = cx - bw / 2;
+    const by = cursorY;
+
+    if (by + bh <= y + h - 4) {
+      ctx.save();
+      roundRect(ctx, bx, by, bw, bh, bh / 2);
+      ctx.fillStyle = medalStyle ? medalStyle.badgeBg : palette.badgeFill;
+      ctx.fill();
+      ctx.fillStyle = medalStyle ? medalStyle.badgeText : palette.badgeText;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(meritText, cx, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+  }
+}
+
+export async function renderGroupPoster(
+  canvas: HTMLCanvasElement,
+  options: {
+    stories: Story[];
+    allMatchingStories: Story[];
+    year: number;
+    categoriesLabel: string;
+    categories?: StoryCategory[];
+    size: PosterSize;
+    template: PosterTemplate;
+    pageIndex: number;
+    totalPages: number;
+    lang: 'en' | 'bn';
+    siteDomain?: string;
+  }
+): Promise<void> {
+  // Single student on page -> use the dedicated premium Individual Poster layout
+  if (options.stories.length === 1) {
+    await renderIndividualCard(canvas, options.stories[0], {
+      size: options.size,
+      template: options.template,
+      lang: options.lang,
+      siteDomain: options.siteDomain,
+      pageIndicator:
+        options.totalPages > 1
+          ? options.lang === 'bn'
+            ? `পৃষ্ঠা ${formatNumber(options.pageIndex + 1, 'bn')} / ${formatNumber(options.totalPages, 'bn')}`
+            : `Page ${options.pageIndex + 1} of ${options.totalPages}`
+          : undefined,
+    });
+    return;
+  }
+
+  await waitForFonts();
+  const dims = getPosterDimensions(options.size);
+  const { logicalWidth: W, logicalHeight: H, pixelWidth, pixelHeight, scale } = dims;
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const palette = TEMPLATES[options.template];
+  const uniqueCategories = Array.from(
+    new Set(
+      options.categories && options.categories.length > 0
+        ? options.categories
+        : options.stories.map((s) => s.category)
+    )
+  );
+  const isMixedCategories =
+    uniqueCategories.filter(
+      (c) =>
+        c === 'Medical' ||
+        c === 'University' ||
+        c === 'Agriculture University' ||
+        c === 'Engineering'
+    ).length > 1;
+
+  drawPosterBackground(ctx, W, H, palette, uniqueCategories);
+
+  // Sort current page stories so top-3 medal holders lead the layout cleanly
+  const medalMap = computeTop3MedalMap(options.allMatchingStories);
+  const orderedStories = [...options.stories].sort((a, b) => {
+    const ma = medalMap.get(a.id)?.rank ?? 99;
+    const mb = medalMap.get(b.id)?.rank ?? 99;
+    if (ma !== mb) return ma - mb;
+    const am = typeof a.meritPosition === 'number' && a.meritPosition > 0 ? a.meritPosition : Number.MAX_SAFE_INTEGER;
+    const bm = typeof b.meritPosition === 'number' && b.meritPosition > 0 ? b.meritPosition : Number.MAX_SAFE_INTEGER;
+    return am - bm;
+  });
+
+  // Preload official crest + GSCITC logo + CORS-safe student photos in parallel
+  const gscitcUrl = palette.isLight ? GSCITC_LOGO_LIGHT_BG_URL : GSCITC_LOGO_DARK_BG_URL;
+  const [logoImg, gscitcImg, ...studentImgs] = await Promise.all([
+    loadImage(COLLEGE_LOGO_URL, false),
+    loadImage(gscitcUrl, false),
+    ...orderedStories.map((s) =>
+      loadImage(getPosterImageUrl(s.photoUrl, 520, 650), true)
+    ),
+  ]);
+
+  // -------------------------------------------------------------------------
+  // HEADER
+  // -------------------------------------------------------------------------
+  const padX = 64;
+  drawContainImage(ctx, logoImg, padX, 54, 72);
+
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = '700 22px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText('Government Science College', padX + 88, 62);
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '500 18px "Noto Sans Bengali", "Inter", sans-serif';
+  ctx.fillText('সরকারি বিজ্ঞান কলেজ', padX + 88, 92);
+
+  if (options.totalPages > 1) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = palette.textSecondary;
+    ctx.font = '600 19px "Inter", "Noto Sans Bengali", sans-serif';
+    ctx.fillText(
+      options.lang === 'bn'
+        ? `পৃষ্ঠা ${formatNumber(options.pageIndex + 1, 'bn')} / ${formatNumber(options.totalPages, 'bn')}`
+        : `Page ${options.pageIndex + 1} of ${options.totalPages}`,
+      W - padX,
+      78
+    );
+    ctx.textAlign = 'left';
+  }
+
+  const titleText =
+    options.lang === 'bn'
+      ? `ভর্তি সাফল্য ${formatNumber(options.year, 'bn').replace(/,/g, '')}`
+      : `Admission Success ${options.year}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = '800 54px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText(titleText, W / 2, 146);
+
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '600 21px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText(options.categoriesLabel, W / 2, 214);
+
+  ctx.fillStyle = palette.divider;
+  ctx.fillRect(padX, 254, W - padX * 2, 1.5);
+
+  // -------------------------------------------------------------------------
+  // SMART GRID BODY
+  // -------------------------------------------------------------------------
+  const footerHeight = 114;
+  const bounds = {
+    x: padX,
+    y: 278,
+    w: W - padX * 2,
+    h: H - 278 - footerHeight - 24,
+  };
+  const hasTop3Spotlight = orderedStories.some((s) => medalMap.has(s.id));
+  const slots = computeSmartGridLayout(
+    orderedStories.length,
+    bounds,
+    options.size,
+    hasTop3Spotlight
+  );
+
+  for (const slot of slots) {
+    const story = orderedStories[slot.index];
+    if (!story) continue;
+    drawStudentCard(
+      ctx,
+      slot,
+      story,
+      studentImgs[slot.index] ?? null,
+      medalMap.get(story.id),
+      palette,
+      options.lang,
+      isMixedCategories
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // FOOTER
+  // -------------------------------------------------------------------------
+  const fy = H - footerHeight;
+  ctx.fillStyle = palette.footerBg;
+  ctx.fillRect(29, fy, W - 58, footerHeight - 29);
+  ctx.fillStyle = palette.divider;
+  ctx.fillRect(padX, fy, W - padX * 2, 1.5);
+
+  const totalCount = options.allMatchingStories.length;
+  const catCounts = {
+    Medical: options.allMatchingStories.filter((s) => s.category === 'Medical').length,
+    University: options.allMatchingStories.filter((s) => s.category === 'University').length,
+    agricultureUniversity: options.allMatchingStories.filter(
+      (s) => s.category === 'Agriculture University'
+    ).length,
+    Engineering: options.allMatchingStories.filter((s) => s.category === 'Engineering').length,
+  };
+  const catParts: string[] = [];
+  if (catCounts.Medical > 0) {
+    catParts.push(
+      options.lang === 'bn'
+        ? `মেডিকেল ${formatNumber(catCounts.Medical, 'bn')}`
+        : `Medical ${catCounts.Medical}`
+    );
+  }
+  if (catCounts.University > 0) {
+    catParts.push(
+      options.lang === 'bn'
+        ? `বিশ্ববিদ্যালয় ${formatNumber(catCounts.University, 'bn')}`
+        : `University ${catCounts.University}`
+    );
+  }
+  if (catCounts.agricultureUniversity > 0) {
+    catParts.push(
+      options.lang === 'bn'
+        ? `কৃষি বিশ্ববিদ্যালয় ${formatNumber(catCounts.agricultureUniversity, 'bn')}`
+        : `Agriculture University ${catCounts.agricultureUniversity}`
+    );
+  }
+  if (catCounts.Engineering > 0) {
+    catParts.push(
+      options.lang === 'bn'
+        ? `ইঞ্জিনিয়ারিং ${formatNumber(catCounts.Engineering, 'bn')}`
+        : `Engineering ${catCounts.Engineering}`
+    );
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = '800 40px "Inter", sans-serif';
+  const totalStr = options.lang === 'bn' ? formatNumber(totalCount, 'bn') : String(totalCount);
+  ctx.fillText(totalStr, padX, fy + 40);
+  const totalWidth = ctx.measureText(totalStr).width;
+
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '600 17px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText(
+    options.lang === 'bn' ? 'মোট সফল শিক্ষার্থী' : 'Total Students',
+    padX + totalWidth + 14,
+    fy + 31
+  );
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '500 15px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText(catParts.join('  ·  ') || 'Government Science College', padX + totalWidth + 14, fy + 53);
+
+  const rightX = W - padX;
+  const markSize = 36;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '500 14px "Inter", sans-serif';
+  ctx.fillText(getWebsiteHost(options.siteDomain), rightX, fy + 26);
+
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '600 16px "Inter", sans-serif';
+  ctx.fillText('Credit: GSCITC', rightX - markSize - 8, fy + 54);
+  drawContainImage(ctx, gscitcImg, rightX - markSize, fy + 54 - markSize / 2, markSize);
+  ctx.textAlign = 'left';
+}
+
+export async function renderIndividualCard(
+  canvas: HTMLCanvasElement,
+  story: Story,
+  options: {
+    size: PosterSize;
+    template: PosterTemplate;
+    lang: 'en' | 'bn';
+    siteDomain?: string;
+    pageIndicator?: string;
+  }
+): Promise<void> {
+  await waitForFonts();
+  const dims = getPosterDimensions(options.size);
+  const { logicalWidth: W, logicalHeight: H, pixelWidth, pixelHeight, scale } = dims;
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const palette = TEMPLATES[options.template];
+  drawPosterBackground(ctx, W, H, palette, [story.category]);
+
+  const gscitcUrl = palette.isLight ? GSCITC_LOGO_LIGHT_BG_URL : GSCITC_LOGO_DARK_BG_URL;
+  const [logoImg, gscitcImg, studentImg] = await Promise.all([
+    loadImage(COLLEGE_LOGO_URL, false),
+    loadImage(gscitcUrl, false),
+    loadImage(getPosterImageUrl(story.photoUrl, 760, 950), true),
+  ]);
+
+  const pad = 64;
+  const isPortrait = options.size === 'portrait';
+
+  // Header
+  drawContainImage(ctx, logoImg, pad, isPortrait ? 56 : 46, 68);
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = '700 22px "Inter", "Noto Sans Bengali", sans-serif';
+  ctx.fillText('Government Science College', pad + 84, isPortrait ? 64 : 54);
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '500 18px "Noto Sans Bengali", "Inter", sans-serif';
+  ctx.fillText('সরকারি বিজ্ঞান কলেজ', pad + 84, isPortrait ? 92 : 82);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '700 24px "Inter", sans-serif';
+  ctx.fillText(String(story.admissionYear), W - pad, isPortrait ? 68 : 56);
+  if (options.pageIndicator) {
+    ctx.fillStyle = palette.textMuted;
+    ctx.font = '500 15px "Inter", "Noto Sans Bengali", sans-serif';
+    ctx.fillText(options.pageIndicator, W - pad, isPortrait ? 98 : 86);
+  }
+
+  // "Mabrouk" celebration heading with subtle flanking hairlines
+  const mabroukY = isPortrait ? 156 : 128;
+  const mabroukText = options.lang === 'bn' ? 'মোবারক · MABROUK' : 'MABROUK';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 28px "Inter", "Noto Sans Bengali", sans-serif';
+  const mabroukW = ctx.measureText(mabroukText).width;
+
+  const lineLen = isPortrait ? 110 : 90;
+  ctx.strokeStyle = palette.goldAccent;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - mabroukW / 2 - 22 - lineLen, mabroukY);
+  ctx.lineTo(W / 2 - mabroukW / 2 - 22, mabroukY);
+  ctx.moveTo(W / 2 + mabroukW / 2 + 22, mabroukY);
+  ctx.lineTo(W / 2 + mabroukW / 2 + 22 + lineLen, mabroukY);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = palette.isLight ? '#6A3FB5' : palette.goldAccent;
+  ctx.fillText(mabroukText, W / 2, mabroukY + 1);
+
+  // Large 4:5 double-bordered photo frame (~55% of width on portrait, balanced on square)
+  const pw = isPortrait ? Math.round(W * 0.54) : Math.round(W * 0.41);
+  const ph = Math.round(pw * 1.25);
+  const px = (W - pw) / 2;
+  const py = isPortrait ? 200 : 164;
+
+  // Soft outer glow behind frame
+  ctx.save();
+  const glowGrad = ctx.createRadialGradient(
+    W / 2,
+    py + ph / 2,
+    pw * 0.3,
+    W / 2,
+    py + ph / 2,
+    pw * 0.92
+  );
+  glowGrad.addColorStop(
+    0,
+    options.template === 'gold-celebration'
+      ? 'rgba(245, 197, 66, 0.28)'
+      : palette.isLight
+        ? 'rgba(106, 63, 181, 0.16)'
+        : 'rgba(183, 148, 246, 0.32)'
+  );
+  glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(px - 100, py - 80, pw + 200, ph + 160);
+  ctx.restore();
+
+  // Outer double-border frame
+  ctx.save();
+  roundRect(ctx, px - 12, py - 12, pw + 24, ph + 24, 38);
+  ctx.strokeStyle =
+    options.template === 'gold-celebration'
+      ? 'rgba(245, 197, 66, 0.72)'
+      : palette.isLight
+        ? 'rgba(106, 63, 181, 0.35)'
+        : 'rgba(211, 188, 255, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // Student photo inside inner crisp border
+  drawCroppedPhoto(
+    ctx,
+    studentImg,
+    story.nameEn,
+    px,
+    py,
+    pw,
+    ph,
+    'rounded',
+    28,
+    palette.isLight ? '#FFFFFF' : '#F5F0FF',
+    4
+  );
+
+  // Small category emblem on bottom-right corner of the photo frame
+  drawCategoryEmblemBadge(
+    ctx,
+    story.category,
+    px + pw - 8,
+    py + ph - 8,
+    isPortrait ? 32 : 28,
+    palette.isLight
+  );
+
+  // Dynamic balanced typography stack filling the space cleanly down to the footer
+  const footerHeight = isPortrait ? 92 : 82;
+  const contentTop = py + ph + (isPortrait ? 36 : 26);
+  const contentBottom = H - footerHeight - 16;
+  const availTextH = Math.max(180, contentBottom - contentTop);
+
+  const displayName =
+    options.lang === 'bn' && story.nameBn?.trim() ? story.nameBn.trim() : story.nameEn;
+  const nameLayout = layoutTextLines(
+    ctx,
+    displayName,
+    W - pad * 2,
+    isPortrait ? 58 : 48,
+    30,
+    800,
+    2
+  );
+
+  const fullInst = story.institution.trim();
+  const instLayout = layoutTextLines(
+    ctx,
+    fullInst,
+    W - pad * 2 - 40,
+    isPortrait ? 32 : 27,
+    20,
+    700,
+    2
+  );
+
+  const hasMerit = typeof story.meritPosition === 'number' && story.meritPosition > 0;
+  const cleanUnit = (story.unit || '').trim();
+  const meritLabel = hasMerit
+    ? options.lang === 'bn'
+      ? `মেধাক্রম #${formatNumber(story.meritPosition as number, 'bn')}`
+      : `Merit #${story.meritPosition}`
+    : '';
+  const meritBadgeText = cleanUnit && meritLabel ? `${meritLabel}  ·  ${cleanUnit}` : meritLabel;
+
+  // Deduplicated bottom metadata line (fixes repeated "MBBS · MBBS")
+  const batchLabel =
+    options.lang === 'bn' ? `এইচএসসি ${story.hscBatch}` : `HSC Batch ${story.hscBatch}`;
+  const detailParts = deduplicateParts([story.subject, story.unit, batchLabel]);
+  const detailLine = detailParts.join('  ·  ');
+
+  const nameH = nameLayout.lines.length * Math.round(nameLayout.fontSize * 1.14);
+  const instH = instLayout.lines.length * Math.round(instLayout.fontSize * 1.24);
+  const badgeH = hasMerit ? (isPortrait ? 60 : 52) : 0;
+  const detailH = isPortrait ? 28 : 24;
+  const gap1 = isPortrait ? 14 : 10;
+  const gap2 = isPortrait ? 24 : 16;
+  const gap3 = isPortrait ? 22 : 14;
+  const totalBlockH = nameH + gap1 + instH + (hasMerit ? gap2 + badgeH : 0) + gap3 + detailH;
+
+  let cursorY = contentTop + Math.max(0, (availTextH - totalBlockH) / 2);
+
+  // 1. Very large name
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = palette.textPrimary;
+  ctx.font = `800 ${nameLayout.fontSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+  for (const line of nameLayout.lines) {
+    ctx.fillText(line, W / 2, cursorY);
+    cursorY += Math.round(nameLayout.fontSize * 1.14);
+  }
+  cursorY += gap1;
+
+  // 2. Full institution name
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = `700 ${instLayout.fontSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+  for (const line of instLayout.lines) {
+    ctx.fillText(line, W / 2, cursorY);
+    cursorY += Math.round(instLayout.fontSize * 1.24);
+  }
+
+  // 3. Big merit badge
+  if (hasMerit) {
+    cursorY += gap2;
+    const badgeFont = isPortrait ? 30 : 25;
+    ctx.font = `800 ${badgeFont}px "Inter", "Noto Sans Bengali", sans-serif`;
+    const bw = Math.min(W - pad * 2, ctx.measureText(meritBadgeText).width + (isPortrait ? 64 : 52));
+    const bx = (W - bw) / 2;
+    ctx.save();
+    roundRect(ctx, bx, cursorY, bw, badgeH, badgeH / 2);
+    ctx.fillStyle = '#F5C542';
+    ctx.fill();
+    ctx.fillStyle = '#1A0B33';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(meritBadgeText, W / 2, cursorY + badgeH / 2 + 1);
+    ctx.restore();
+    ctx.textBaseline = 'top';
+    cursorY += badgeH;
+  }
+
+  // 4. Small deduplicated line for subject & HSC batch
+  cursorY += gap3;
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = `500 ${isPortrait ? 22 : 19}px "Inter", "Noto Sans Bengali", sans-serif`;
+  ctx.fillText(detailLine, W / 2, cursorY);
+
+  // Footer
+  const fy = H - footerHeight;
+  ctx.fillStyle = palette.footerBg;
+  ctx.fillRect(29, fy, W - 58, footerHeight - 29);
+  ctx.fillStyle = palette.divider;
+  ctx.fillRect(pad, fy, W - pad * 2, 1.5);
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '500 16px "Inter", sans-serif';
+  ctx.fillText(getWebsiteHost(options.siteDomain), pad, fy + footerHeight / 2 - 4);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = '600 17px "Inter", sans-serif';
+  ctx.fillText('Credit: GSCITC', W - pad - 44, fy + footerHeight / 2 - 4);
+  drawContainImage(ctx, gscitcImg, W - pad - 36, fy + footerHeight / 2 - 22, 36);
+  ctx.textAlign = 'left';
+}
+
+export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) reject(new Error('Failed to export PNG.'));
+        else resolve(blob);
+      },
+      'image/png',
+      1
+    );
+  });
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

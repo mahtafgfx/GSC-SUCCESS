@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "Submission": {
+      "title": "Admission Story Submission",
+      "description": "Pending, approved, or rejected student admission story submission containing private contact and proof fields.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameBn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "photoUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "hscBatch": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[0-9]{4}(-[0-9]{2,4})?$" },
+        "admissionYear": { "type": "integer" },
+        "college": { "type": "string", "minLength": 2, "maxLength": 140, "description": "Fixed to 'Government Science College' on new submissions." },
+        "category": { "type": "string", "enum": ["Medical", "University", "Engineering", "Other"] },
+        "institution": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "unit": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "meritPosition": { "type": "integer" },
+        "story": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "advice": { "type": "string", "minLength": 0, "maxLength": 2500 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "proofUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "proofVerified": { "type": "boolean" },
+        "consent": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "deleted"] },
+        "rejectionNote": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "storyId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "nameEn",
+        "hscBatch",
+        "admissionYear",
+        "college",
+        "category",
+        "institution",
+        "consent",
+        "status",
+        "submittedAt"
+      ]
+    },
+    "Story": {
+      "title": "Published Admission Story",
+      "description": "Publicly visible approved admission story with zero PII (no phone, email, or proofUrl).",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameBn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "photoUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "hscBatch": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "admissionYear": { "type": "integer" },
+        "college": { "type": "string", "minLength": 2, "maxLength": 140, "description": "Always 'Government Science College' on published stories." },
+        "category": { "type": "string", "enum": ["Medical", "University", "Engineering", "Other"] },
+        "institution": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "unit": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "meritPosition": { "type": "integer" },
+        "story": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "advice": { "type": "string", "minLength": 0, "maxLength": 2500 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "consent": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "featuredPin": { "type": "boolean" },
+        "featuredHidden": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "nameEn",
+        "hscBatch",
+        "admissionYear",
+        "college",
+        "category",
+        "institution",
+        "consent",
+        "verified",
+        "featuredPin",
+        "featuredHidden",
+        "publishedAt"
+      ]
+    },
+    "Settings": {
+      "title": "Site Settings",
+      "description": "Global site configuration including featured year, per-group limit, and dropdown catalogs.",
+      "type": "object",
+      "properties": {
+        "featuredYear": { "type": "integer" },
+        "featuredLimitPerGroup": { "type": "integer" },
+        "institutions": { "type": "array" },
+        "units": { "type": "array" },
+        "colleges": { "type": "array" },
+        "years": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["featuredYear", "featuredLimitPerGroup", "institutions", "units", "years"]
+    },
+    "VisitDay": {
+      "title": "Daily Visit Count",
+      "description": "Per-day visit count keyed by YYYY-MM-DD in Asia/Dhaka time.",
+      "type": "object",
+      "properties": {
+        "count": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["count", "updatedAt"]
+    },
+    "Report": {
+      "title": "Correction or Removal Report",
+      "description": "Public request to correct an error or remove a published story.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "storyTitle": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "reporterEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["mistake", "removal", "other"] },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterName", "reporterEmail", "type", "message", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "Admin Allowlist Record",
+      "description": "Document whose ID equals an authorized admin Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Private queue of student submissions (public create-only as pending; admin read/update/delete)."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Approved public admission stories without PII."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Global site configuration document at /settings/global."
+    },
+    "/visits/{dateId}": {
+      "schema": { "$ref": "#/entities/VisitDay" },
+      "description": "Daily visit counter documents keyed by Asia/Dhaka date YYYY-MM-DD."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Correction or removal requests (public create-only; admin manage)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin UID allowlist checked in security rules."
+    }
+  }
+}
