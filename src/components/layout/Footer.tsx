@@ -40,7 +40,7 @@ export function Footer() {
             <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-[#C6B6E8]">
               <span className="tabular-nums">
                 {t.common.visitsToday}:{' '}
-                <strong className="font-semibold text-[#D3BCFF]">
+                <strong className="text-sm font-semibold text-[#D3BCFF]">
                   {visitsToday === null ? '—' : formatNumber(visitsToday, lang)}
                 </strong>
               </span>

@@ -157,8 +157,11 @@ export async function createReport(values: ReportFormValues): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Visit Counter (once per browser session, Asia/Dhaka date)
+// Visit Counter (once per browser per hour, Asia/Dhaka date)
 // ---------------------------------------------------------------------------
+const VISIT_COOLDOWN_MS = 60 * 60 * 1000;
+const LAST_VISIT_STORAGE_KEY = 'gscitc_last_visit_at';
+
 export function subscribeTodayVisits(onCount: (count: number) => void): Unsubscribe {
   const today = getDhakaDateString();
   const ref = doc(db, 'visits', today);
@@ -180,12 +183,14 @@ export function subscribeTodayVisits(onCount: (count: number) => void): Unsubscr
 
 export async function recordSessionVisit(): Promise<void> {
   const today = getDhakaDateString();
-  const sessionKey = `gscitc_visited_${today}`;
+  const now = Date.now();
   try {
-    if (sessionStorage.getItem(sessionKey) === '1') return;
-    sessionStorage.setItem(sessionKey, '1');
+    const lastVisitAt = Number(localStorage.getItem(LAST_VISIT_STORAGE_KEY));
+    if (Number.isFinite(lastVisitAt) && now - lastVisitAt < VISIT_COOLDOWN_MS) return;
+    localStorage.setItem(LAST_VISIT_STORAGE_KEY, String(now));
   } catch {
-    // ignore storage errors
+    console.warn('Could not check visit cooldown because browser storage is unavailable.');
+    return;
   }
 
   const ref = doc(db, 'visits', today);
