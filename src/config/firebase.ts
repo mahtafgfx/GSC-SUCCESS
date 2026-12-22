@@ -1,32 +1,40 @@
 import { initializeApp, getApps } from 'firebase/app';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+} from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import firebaseConfig from '../../firebase-applet-config.json';
+
+declare global {
+  interface Window {
+    FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string;
+    __gscFirebaseAppCheckInitialized?: boolean;
+  }
+}
 
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
-
-// Optional Firebase App Check for submission spam protection
-const appCheckKey =
-  (import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY as string | undefined) ||
-  firebaseConfig.recaptchaSiteKey ||
-  '';
-
 export let appCheckInitialized = false;
-if (typeof window !== 'undefined' && appCheckKey.trim().length > 10) {
-  try {
+if (typeof window !== 'undefined') {
+  if (import.meta.env.DEV) {
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
+
+  const appCheckKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim();
+  if (appCheckKey && !self.__gscFirebaseAppCheckInitialized) {
     initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(appCheckKey.trim()),
+      provider: new ReCaptchaEnterpriseProvider(appCheckKey),
       isTokenAutoRefreshEnabled: true,
     });
-    appCheckInitialized = true;
-  } catch (err) {
-    console.warn('Firebase App Check skipped:', err);
+    self.__gscFirebaseAppCheckInitialized = true;
   }
+  appCheckInitialized = self.__gscFirebaseAppCheckInitialized === true;
 }
+
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
 
 export enum OperationType {
   CREATE = 'create',
