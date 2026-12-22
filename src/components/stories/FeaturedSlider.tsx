@@ -95,11 +95,11 @@ function SliderCard({
       <span className="absolute left-4 top-4 z-10 rounded-full border border-[#D3BCFF]/30 bg-[#16082D]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E8DCFF] backdrop-blur-sm">
         {categoryLabel}
       </span>
-      <span className="absolute right-4 top-4 z-10 rounded-full border border-[#D3BCFF]/30 bg-[#16082D]/75 px-3 py-1 text-[10px] font-semibold tracking-[0.04em] text-[#E8DCFF] backdrop-blur-sm">
+      <span className="absolute right-4 top-4 z-10 rounded-full border border-[#F5C542]/45 bg-[#16082D]/80 px-3 py-1 text-[10px] font-semibold tracking-[0.04em] text-[#F5C542] backdrop-blur-sm">
         {meritLabel}
       </span>
 
-      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col px-4 pb-3 md:px-5 md:pb-4">
+      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col px-4 pb-1 md:px-5 md:pb-2">
         <p
           className="font-mono text-[10px] leading-3 tracking-wide text-[#C6B6E8]"
           style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
