@@ -798,6 +798,7 @@ export async function renderGroupPoster(
   canvas: HTMLCanvasElement,
   options: {
     stories: Story[];
+    layoutCount: number;
     allMatchingStories: Story[];
     year: number;
     categoriesLabel: string;
@@ -811,7 +812,7 @@ export async function renderGroupPoster(
   }
 ): Promise<void> {
   // Single student on page -> use the dedicated premium Individual Poster layout
-  if (options.stories.length === 1) {
+  if (options.layoutCount === 1 && options.stories.length === 1) {
     await renderIndividualCard(canvas, options.stories[0], {
       size: options.size,
       template: options.template,
@@ -945,7 +946,7 @@ export async function renderGroupPoster(
   };
   const hasTop3Spotlight = orderedStories.some((s) => medalMap.has(s.id));
   const slots = computeSmartGridLayout(
-    orderedStories.length,
+    options.layoutCount,
     bounds,
     options.size,
     hasTop3Spotlight
@@ -963,7 +964,7 @@ export async function renderGroupPoster(
       palette,
       options.lang,
       isMixedCategories,
-      orderedStories.length
+      options.layoutCount
     );
   }
 

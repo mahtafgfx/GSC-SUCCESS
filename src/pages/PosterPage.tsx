@@ -125,6 +125,7 @@ export function PosterPage() {
     setRendering(true);
     void renderGroupPoster(canvasRef.current, {
       stories: pages[safePageIndex] || [],
+      layoutCount: pages[0]?.length || 0,
       allMatchingStories: matchingStories,
       year: selectedYear,
       categoriesLabel,
@@ -189,6 +190,7 @@ export function PosterPage() {
       for (let i = 0; i < pages.length; i += 1) {
         await renderGroupPoster(offscreen, {
           stories: pages[i],
+          layoutCount: pages[0]?.length || 0,
           allMatchingStories: matchingStories,
           year: selectedYear,
           categoriesLabel,
