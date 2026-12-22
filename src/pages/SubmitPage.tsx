@@ -2,7 +2,7 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, ImagePlus, Upload, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ImagePlus, Upload, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../config/cloudinary';
 import {
@@ -32,6 +32,7 @@ export function SubmitPage() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [adviceOpen, setAdviceOpen] = useState(false);
 
   // Student photo cropper state
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -200,6 +201,7 @@ export function SubmitPage() {
       setPhotoFile(null);
       setPhotoBlob(null);
       setPhotoPreview('');
+      setAdviceOpen(false);
       notify(t.submit.successTitle, 'success');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
@@ -539,6 +541,48 @@ export function SubmitPage() {
                 <p className="mt-1 text-xs text-rose-300">{errors.meritPosition.message}</p>
               )}
             </div>
+          </div>
+        </GlassCard>
+
+        <GlassCard className="overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={adviceOpen}
+            aria-controls="advice-panel"
+            onClick={() => setAdviceOpen((open) => !open)}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-6 py-4 text-left text-sm font-semibold text-[#F5F0FF] hover:bg-[#2A1450]/45 transition-colors sm:px-8"
+          >
+            <span>
+              {lang === 'bn' ? 'জুনিয়রদের জন্য পরামর্শ' : 'Advice for juniors'}
+              <span className="ml-2 text-xs font-normal text-[#9884BF]">
+                ({lang === 'bn' ? 'ঐচ্ছিক' : 'optional'})
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`h-4 w-4 shrink-0 text-[#C6B6E8] transition-transform ${adviceOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+          <div
+            id="advice-panel"
+            hidden={!adviceOpen}
+            className="border-t border-[#B794F6]/15 px-6 py-4 sm:px-8"
+          >
+            <textarea
+              id="advice"
+              rows={4}
+              maxLength={2500}
+              placeholder={
+                lang === 'bn'
+                  ? 'ভবিষ্যৎ শিক্ষার্থীদের জন্য আপনার পরামর্শ লিখুন...'
+                  : 'Share a tip or encouragement for future students...'
+              }
+              className="cosmic-input resize-y"
+              {...register('advice')}
+            />
+            {errors.advice && (
+              <p className="mt-1 text-xs text-rose-300">{errors.advice.message}</p>
+            )}
           </div>
         </GlassCard>
 
