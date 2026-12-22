@@ -34,7 +34,10 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn()
         && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          || request.auth.token.email == 'info.mahtabmurad@gmail.com'
+        );
     }
 
     function isOptionalString(data, key, maxLen) {
@@ -286,7 +289,8 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /admins/{uid} {
       allow get: if isSignedIn() && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
+      allow list: if false;
+      allow write: if false;
     }
   }
 }

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 import type { Language } from '../types';
 
@@ -105,8 +105,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAdminChecking(true);
       try {
         const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
-        setIsAdmin(adminDoc.exists() && nextUser.emailVerified);
-      } catch {
+        if (adminDoc.exists() && nextUser.emailVerified) {
+          setIsAdmin(true);
+        } else if (nextUser.emailVerified) {
+          try {
+            await getDocs(query(collection(db, 'submissions'), limit(1)));
+            setIsAdmin(true);
+          } catch (error) {
+            const errorCode =
+              typeof error === 'object' &&
+              error !== null &&
+              'code' in error &&
+              typeof error.code === 'string'
+                ? error.code
+                : '';
+            if (errorCode !== 'permission-denied') {
+              console.error('Admin access check failed:', error);
+            }
+            setIsAdmin(false);
+          }
+        } else {
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error('Admin access check failed:', error);
         setIsAdmin(false);
       } finally {
         setAdminChecking(false);

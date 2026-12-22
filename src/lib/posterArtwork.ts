@@ -399,24 +399,6 @@ function drawDraftingCompass(
   ctx.restore();
 }
 
-function drawBlueprintGrid(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  H: number,
-  step: number
-) {
-  ctx.beginPath();
-  for (let x = 28; x <= W - 28; x += step) {
-    ctx.moveTo(x, 28);
-    ctx.lineTo(x, H - 28);
-  }
-  for (let y = 28; y <= H - 28; y += step) {
-    ctx.moveTo(28, y);
-    ctx.lineTo(W - 28, y);
-  }
-  ctx.stroke();
-}
-
 /**
  * Draws theme-coloured category artwork behind the poster content.
  */
@@ -448,10 +430,6 @@ export function drawCategoryBackgroundArtwork(
   }
 
   if (categories.includes('Engineering')) {
-    ctx.strokeStyle = strokeSubtle;
-    ctx.lineWidth = 1.4;
-    drawBlueprintGrid(ctx, W, H, 64);
-
     ctx.strokeStyle = strokePrimary;
     ctx.lineWidth = 3;
     drawGear(ctx, W - 112, 118, 66, 10);

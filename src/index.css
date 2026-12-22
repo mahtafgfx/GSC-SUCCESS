@@ -167,9 +167,8 @@ body {
 .featured-card-gradient {
   background: linear-gradient(
     to top,
-    rgba(16, 6, 34, 0.99) 0%,
-    rgba(16, 6, 34, 0.9) 34%,
-    rgba(16, 6, 34, 0.42) 67%,
+    rgba(16, 6, 34, 0.85) 0%,
+    rgba(16, 6, 34, 0.44) 55%,
     rgba(16, 6, 34, 0) 100%
   );
 }

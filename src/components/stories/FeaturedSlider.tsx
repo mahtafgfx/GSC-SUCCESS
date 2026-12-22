@@ -7,6 +7,7 @@ import {
   CATEGORY_FALLBACK_IMAGE,
   formatNumber,
   formatYear,
+  getInstitutionShortName,
 } from '../../data/catalogs';
 import { getCopy } from '../../data/i18n';
 import { selectFeaturedStories } from '../../lib/featuredSelector';
@@ -40,8 +41,9 @@ function SliderCard({
   const displayName =
     lang === 'bn' && story.nameBn?.trim() ? story.nameBn.trim() : story.nameEn;
   const src = !imgFailed
-    ? getOptimizedImageUrl(story.photoUrl, 560, 716) || CATEGORY_FALLBACK_IMAGE[story.category]
+    ? getOptimizedImageUrl(story.photoUrl, 720, 900) || CATEGORY_FALLBACK_IMAGE[story.category]
     : CATEGORY_FALLBACK_IMAGE[story.category];
+  const institutionShort = getInstitutionShortName(story.institution);
   const categoryLabel =
     story.category === 'University'
       ? lang === 'bn'
@@ -72,7 +74,7 @@ function SliderCard({
       style={cardStyle}
       aria-hidden={duplicate}
       tabIndex={duplicate ? -1 : undefined}
-      aria-label={duplicate ? undefined : `${displayName}, ${story.institution}, ${meritLabel}`}
+      aria-label={duplicate ? undefined : `${displayName}, ${institutionShort}, ${meritLabel}`}
     >
       <img
         src={src}
@@ -83,33 +85,45 @@ function SliderCard({
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
-        className="absolute inset-0 h-full w-full object-cover object-top"
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ objectPosition: 'center 25%' }}
       />
       <div
-        className="featured-card-gradient pointer-events-none absolute inset-0"
+        className="featured-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[35%]"
         aria-hidden="true"
       />
       <span className="absolute left-4 top-4 z-10 rounded-full border border-[#D3BCFF]/30 bg-[#16082D]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E8DCFF] backdrop-blur-sm">
         {categoryLabel}
       </span>
 
-      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col px-5 pb-5">
-        <p className="font-mono text-[11px] tracking-wide text-[#C6B6E8]">
+      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col px-4 pb-3 md:px-5 md:pb-4">
+        <p
+          className="font-mono text-[10px] leading-3 tracking-wide text-[#C6B6E8]"
+          style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+        >
           HSC {hscBatch}
         </p>
-        <h3 className="mt-1.5 line-clamp-2 text-lg font-bold leading-tight text-[#F5F0FF] md:text-xl">
+        <h3
+          className="mt-1 line-clamp-2 text-[14px] font-bold leading-[1.08] text-[#F5F0FF] md:text-lg"
+          style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+        >
           {displayName}
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm font-medium leading-snug text-[#D3BCFF]">
-          {story.institution}
+        <p
+          className="mt-1 line-clamp-1 text-xs font-medium leading-4 text-[#D3BCFF]"
+          style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+        >
+          {institutionShort}
         </p>
-        <div className="my-3 border-t border-[#D3BCFF]/25" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold tabular-nums text-[#F5F0FF]">
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <span
+            className="text-xs font-semibold tabular-nums text-[#F5F0FF]"
+            style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+          >
             {meritLabel}
           </span>
           <span
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D3BCFF]/40 bg-[#B794F6]/20 text-[#F5F0FF] transition-colors group-hover:bg-[#B794F6] group-hover:text-[#14062B]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D3BCFF]/40 bg-[#B794F6]/20 text-[#F5F0FF] transition-colors group-hover:bg-[#B794F6] group-hover:text-[#14062B]"
             aria-hidden="true"
           >
             <ArrowUpRight className="h-4 w-4" />
