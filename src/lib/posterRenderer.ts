@@ -781,7 +781,7 @@ function drawStudentCard(
       ? [meritText, getExamUnitLabel(story)].filter(Boolean).join(' · ')
       : meritText;
   if (meritLineText) {
-    const meritSize = tier === 'hero' ? 20 : tier === 'podium' ? 14 : tier === 'standard' ? 12.5 : 10;
+    const meritSize = tier === 'hero' ? 22 : tier === 'podium' ? 17 : tier === 'standard' ? 15 : 13.5;
     ctx.fillStyle = palette.textMuted;
     ctx.font = `600 ${meritSize}px "Inter", "Noto Sans Bengali", sans-serif`;
     ctx.fillText(meritLineText, cx, cursorY);
