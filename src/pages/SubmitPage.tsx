@@ -342,6 +342,27 @@ export function SubmitPage() {
             </div>
           </div>
 
+          <div>
+            <label htmlFor="facebookUrl" className="mb-1.5 block text-xs font-medium text-[#C6B6E8]">
+              {t.submit.fields.facebookUrl}
+            </label>
+            <input
+              id="facebookUrl"
+              type="url"
+              placeholder="https://www.facebook.com/your.profile"
+              className="cosmic-input"
+              {...register('facebookUrl')}
+            />
+            {errors.facebookUrl && (
+              <p className="mt-1 text-xs text-rose-300">{errors.facebookUrl.message}</p>
+            )}
+            <p className="mt-1 text-xs text-[#9884BF]">
+              {lang === 'bn'
+                ? 'অনুমোদিত হলে এই লিংকটি আপনার গল্পের পাশে শিক্ষার্থীর ফেসবুক প্রোফাইল হিসেবে দেখানো হবে।'
+                : "If approved, this link appears on your story as the student's Facebook profile."}
+            </p>
+          </div>
+
           {/* Photo upload with browser crop & compress */}
           <div className="pt-1">
             <span className="mb-2 block text-xs font-medium text-[#C6B6E8]">

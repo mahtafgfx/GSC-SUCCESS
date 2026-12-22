@@ -214,36 +214,61 @@ export function StoryDetailPage() {
             <ImageIcon className="h-4 w-4 text-[#D3BCFF]" />
             <span>{t.poster.singleTitle}</span>
           </button>
-
-          {story.facebookUrl && (
-            <a
-              href={story.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D3BCFF] hover:text-white transition-colors"
-            >
-              <span>Facebook profile</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
         </div>
       </GlassCard>
 
       {/* Share & Report */}
-      <GlassCard className="p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <ShareButtons
-          title={`${displayName} — ${story.institution}`}
-          text={
-            story.story?.trim().slice(0, 120) ||
-            `${displayName} (HSC ${story.hscBatch}) · Government Science College Success Stories`
-          }
-        />
-        <Link
-          to={`/report?storyId=${encodeURIComponent(story.id)}&title=${encodeURIComponent(story.nameEn)}`}
-          className="text-xs text-[#9884BF] hover:text-[#D3BCFF] transition-colors whitespace-nowrap"
-        >
-          {t.footer.reportMistake}
-        </Link>
+      <GlassCard className="p-6 sm:p-7">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <section aria-labelledby="share-story-heading" className="min-w-0 space-y-3">
+            <div>
+              <h2 id="share-story-heading" className="text-sm font-semibold text-[#F5F0FF]">
+                {t.common.shareThisStory}
+              </h2>
+              <p className="mt-1 text-xs text-[#9884BF]">
+                {lang === 'bn'
+                  ? 'গল্পের লিংকটি বন্ধুদের সঙ্গে শেয়ার করুন।'
+                  : 'Share a link to this story with friends.'}
+              </p>
+            </div>
+            <ShareButtons
+              title={`${displayName} — ${story.institution}`}
+              text={
+                story.story?.trim().slice(0, 120) ||
+                `${displayName} (HSC ${story.hscBatch}) · Government Science College Success Stories`
+              }
+            />
+          </section>
+
+          {story.facebookUrl && (
+            <section
+              aria-labelledby="student-facebook-heading"
+              className="rounded-2xl border border-[#1877F2]/30 bg-[#1877F2]/[0.07] p-4 md:min-w-56"
+            >
+              <h2 id="student-facebook-heading" className="text-xs font-medium text-[#C6B6E8]">
+                {t.common.studentFacebookProfile}
+              </h2>
+              <a
+                href={story.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#D3BCFF] hover:text-white transition-colors"
+              >
+                <span>{t.common.viewFacebookProfile}</span>
+                <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              </a>
+            </section>
+          )}
+        </div>
+
+        <div className="mt-5 border-t border-[#B794F6]/15 pt-4 text-right">
+          <Link
+            to={`/report?storyId=${encodeURIComponent(story.id)}&title=${encodeURIComponent(story.nameEn)}`}
+            className="text-xs text-[#9884BF] hover:text-[#D3BCFF] transition-colors whitespace-nowrap"
+          >
+            {t.footer.reportMistake}
+          </Link>
+        </div>
       </GlassCard>
 
       {cardOpen && (
