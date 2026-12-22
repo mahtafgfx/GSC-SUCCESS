@@ -17,10 +17,12 @@ export function HomePage() {
   const { lang, reducedMotion, preloaderDone, markHomeHeroReady } = useApp();
   const t = getCopy(lang);
   const heroImgRef = useRef<HTMLImageElement | null>(null);
-  const counterSectionRef = useRef<HTMLElement | null>(null);
+  const counterGridRef = useRef<HTMLDivElement | null>(null);
   const [shouldAnimateEnter] = useState(() => !preloaderDone);
   const [heroImgReady, setHeroImgReady] = useState(false);
-  const [counterHasBeenVisible, setCounterHasBeenVisible] = useState(false);
+  const [visibleCounterIndices, setVisibleCounterIndices] = useState<Set<number>>(
+    () => new Set()
+  );
 
   const [stories, setStories] = useState<Story[]>([]);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
@@ -66,21 +68,34 @@ export function HomePage() {
   }, [heroImgReady, loading, markHomeHeroReady]);
 
   useEffect(() => {
-    const section = counterSectionRef.current;
-    if (!section) return;
+    const grid = counterGridRef.current;
+    if (loading || !grid || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setCounterHasBeenVisible(true);
-          observer.disconnect();
+      (entries) => {
+        const visibleIndices: number[] = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const rawIndex = entry.target.getAttribute('data-counter-index');
+          if (rawIndex === null) continue;
+          const index = Number(rawIndex);
+          if (Number.isInteger(index)) visibleIndices.push(index);
+          observer.unobserve(entry.target);
         }
+        if (visibleIndices.length === 0) return;
+        setVisibleCounterIndices((current) => {
+          const next = new Set(current);
+          visibleIndices.forEach((index) => next.add(index));
+          return next;
+        });
       },
-      { threshold: 0.1 }
+      { threshold: 0.5 }
     );
-    observer.observe(section);
+    grid
+      .querySelectorAll<HTMLElement>('[data-counter-index]')
+      .forEach((counter) => observer.observe(counter));
     return () => observer.disconnect();
-  }, []);
+  }, [loading]);
 
   const metrics = useMemo(() => {
     const medical = stories.filter((s) => s.category === 'Medical').length;
@@ -191,10 +206,12 @@ export function HomePage() {
 
       {/* Full-width Counter Strip below Hero */}
       <section
-        ref={counterSectionRef}
         className="mx-auto max-w-6xl px-4 -mt-8 relative z-20 sm:px-6"
       >
-        <div className="glass-surface-strong grid grid-cols-2 divide-y divide-x divide-[#B794F6]/12 rounded-2xl overflow-hidden md:grid-cols-5 md:divide-y-0 shadow-[0_20px_50px_-24px_rgba(106,63,181,0.55)]">
+        <div
+          ref={counterGridRef}
+          className="glass-surface-strong grid grid-cols-2 divide-y divide-x divide-[#B794F6]/12 rounded-2xl overflow-hidden md:grid-cols-5 md:divide-y-0 shadow-[0_20px_50px_-24px_rgba(106,63,181,0.55)]"
+        >
           {[
             { label: t.stats.total, value: metrics.total, accent: 'from-[#F5F0FF] via-[#D3BCFF] to-[#B794F6]' },
             { label: t.stats.medical, value: metrics.medical, accent: 'from-[#D3BCFF] to-[#B794F6]' },
@@ -210,13 +227,16 @@ export function HomePage() {
                 className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D3BCFF]/28 to-transparent"
                 aria-hidden="true"
               />
-              <p className="text-3xl font-extrabold tracking-tight tabular-nums sm:text-[2.65rem] leading-[1.12]">
+              <p
+                data-counter-index={idx}
+                className="text-3xl font-extrabold tracking-tight tabular-nums sm:text-[2.65rem] leading-[1.12]"
+              >
                 {loading ? (
                   <span className="gsc-odometer-static">{formatNumber(0, lang)}</span>
                 ) : (
                   <OdometerCounter
                     target={item.value}
-                    active={preloaderDone && counterHasBeenVisible}
+                    active={preloaderDone && visibleCounterIndices.has(idx)}
                     lang={lang}
                     reducedMotion={reducedMotion}
                     startDelayMs={idx * 110 + 120}
@@ -228,7 +248,9 @@ export function HomePage() {
               </p>
               <div
                 className={`gsc-counter-bar mt-3 h-[2px] w-10 rounded-full bg-gradient-to-r ${item.accent} ${
-                  !loading && preloaderDone && counterHasBeenVisible ? 'gsc-counter-bar-active' : ''
+                  !loading && preloaderDone && visibleCounterIndices.has(idx)
+                    ? 'gsc-counter-bar-active'
+                    : ''
                 }`}
                 style={{ transitionDelay: `${idx * 110 + 220}ms` }}
                 aria-hidden="true"
