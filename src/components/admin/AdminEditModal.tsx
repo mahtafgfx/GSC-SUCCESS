@@ -3,25 +3,38 @@ import { AlertTriangle, CheckCircle2, Save, Upload, X, XCircle } from 'lucide-re
 import { isCloudinaryConfigured, uploadToCloudinary } from '../../config/cloudinary';
 import { FIXED_COLLEGE, getInstitutionsByCategory } from '../../data/catalogs';
 import { cropAndCompressImage } from '../../lib/imageProcessor';
-import type { SiteSettings, StoryCategory, Submission } from '../../types';
+import type { SiteSettings, Story, StoryCategory, Submission } from '../../types';
 
-interface AdminEditModalProps {
-  submission: Submission;
+interface AdminEditModalCommonProps {
   settings: SiteSettings;
   onClose: () => void;
-  onSaveOnly: (draft: Partial<Submission>) => Promise<void>;
-  onApprove: (draft: Partial<Submission> & { verified: boolean }) => Promise<void>;
-  onReject?: (submission: Submission) => void;
 }
 
-export function AdminEditModal({
-  submission,
-  settings,
-  onClose,
-  onSaveOnly,
-  onApprove,
-  onReject,
-}: AdminEditModalProps) {
+type AdminEditModalProps = AdminEditModalCommonProps &
+  (
+    | {
+        mode?: 'submission';
+        submission: Submission;
+        onSaveOnly: (draft: Partial<Submission>) => Promise<void>;
+        onApprove: (draft: Partial<Submission> & { verified: boolean }) => Promise<void>;
+        onReject?: (submission: Submission) => void;
+      }
+    | {
+        mode: 'published-story';
+        submission: Story;
+        onSaveStory: (draft: Partial<Story>) => Promise<void>;
+      }
+  );
+
+export function AdminEditModal(props: AdminEditModalProps) {
+  const { submission, settings, onClose } = props;
+  const isPublishedStory = props.mode === 'published-story';
+  const submissionStatus = 'status' in submission ? submission.status : undefined;
+  const proofUrl = 'proofUrl' in submission ? submission.proofUrl : undefined;
+  const subtitle =
+    'phone' in submission
+      ? `${submission.phone || 'No phone'} · ${submission.email || 'No email'}`
+      : `${submission.institution} · ${submission.category}`;
   const [nameEn, setNameEn] = useState(submission.nameEn);
   const [nameBn, setNameBn] = useState(submission.nameBn || '');
   const [photoUrl, setPhotoUrl] = useState(submission.photoUrl || '');
@@ -40,12 +53,14 @@ export function AdminEditModal({
   const [facebookUrl, setFacebookUrl] = useState(submission.facebookUrl || '');
   const [submittedByName, setSubmittedByName] = useState(submission.submittedByName || '');
   const [selfSubmitted, setSelfSubmitted] = useState(Boolean(submission.selfSubmitted));
-  const [proofVerified, setProofVerified] = useState(Boolean(submission.proofVerified));
+  const [proofVerified, setProofVerified] = useState(
+    'status' in submission ? Boolean(submission.proofVerified) : submission.verified
+  );
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
-  const buildDraft = (): Partial<Submission> => ({
+  const buildDraft = () => ({
     nameEn: nameEn.trim(),
     nameBn: nameBn.trim(),
     photoUrl: photoUrl.trim(),
@@ -62,8 +77,40 @@ export function AdminEditModal({
     facebookUrl: facebookUrl.trim(),
     submittedByName: selfSubmitted ? '' : submittedByName.trim(),
     selfSubmitted,
-    proofVerified,
   });
+
+  const handleSave = async () => {
+    setBusy(true);
+    try {
+      if (props.mode === 'published-story') {
+        await props.onSaveStory({ ...buildDraft(), verified: proofVerified });
+      } else {
+        await props.onSaveOnly({ ...buildDraft(), proofVerified });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    if (props.mode === 'published-story') return;
+    setBusy(true);
+    try {
+      await props.onApprove({
+        ...buildDraft(),
+        proofVerified,
+        verified: proofVerified,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReject = () => {
+    if (props.mode !== 'published-story' && props.onReject) {
+      props.onReject(props.submission);
+    }
+  };
 
   const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,7 +141,7 @@ export function AdminEditModal({
       className="fixed inset-0 z-[95] flex justify-end bg-[#090216]/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Review and edit submission"
+      aria-label={isPublishedStory ? 'Edit published story' : 'Review and edit submission'}
     >
       {/* Backdrop click closes */}
       <div className="hidden sm:block flex-1" onClick={onClose} aria-hidden="true" />
@@ -104,10 +151,10 @@ export function AdminEditModal({
         {/* Sticky Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#B794F6]/15 px-5 py-4">
           <div className="min-w-0">
-            <h3 className="truncate text-lg font-semibold text-[#F5F0FF]">Review &amp; Edit</h3>
-            <p className="truncate text-xs text-[#9884BF]">
-              {submission.phone || 'No phone'} · {submission.email || 'No email'}
-            </p>
+            <h3 className="truncate text-lg font-semibold text-[#F5F0FF]">
+              {isPublishedStory ? 'Edit published story' : 'Review & Edit'}
+            </h3>
+            <p className="truncate text-xs text-[#9884BF]">{subtitle}</p>
           </div>
           <button
             type="button"
@@ -159,9 +206,9 @@ export function AdminEditModal({
                     className="sr-only"
                   />
                 </label>
-                {submission.proofUrl && (
+                {proofUrl && (
                   <a
-                    href={submission.proofUrl}
+                    href={proofUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[40px] items-center rounded-lg border border-[#B794F6]/25 px-3 text-xs text-[#D3BCFF] hover:bg-[#2A1450]"
@@ -255,7 +302,8 @@ export function AdminEditModal({
               <div className="flex items-start gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
                 <p>
-                  This record lists <strong>{submission.college}</strong>. Approving sets it to{' '}
+                  This record lists <strong>{submission.college}</strong>.{' '}
+                  {isPublishedStory ? 'Saving sets it to' : 'Approving sets it to'}{' '}
                   <strong>{FIXED_COLLEGE}</strong>.
                 </p>
               </div>
@@ -359,54 +407,44 @@ export function AdminEditModal({
           </div>
         </div>
 
-        {/* Fixed Bottom Action Bar: Save, Reject, Approve */}
+        {/* Fixed Bottom Action Bar */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#B794F6]/15 bg-[#100622]/95 px-5 py-4">
           <button
             type="button"
             disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await onSaveOnly(buildDraft());
-              } finally {
-                setBusy(false);
-              }
-            }}
+            onClick={handleSave}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#B794F6]/30 bg-[#1A0B33] px-4 py-2 text-sm font-medium text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             Save
           </button>
 
-          <div className="flex items-center gap-2.5">
-            {onReject && submission.status !== 'rejected' && submission.status !== 'deleted' && (
+          {props.mode !== 'published-story' && (
+            <div className="flex items-center gap-2.5">
+              {props.onReject &&
+                submissionStatus !== 'rejected' &&
+                submissionStatus !== 'deleted' && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleReject}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-400/35 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-500/15 disabled:opacity-50"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Reject
+                  </button>
+                )}
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => onReject(submission)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-400/35 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-500/15 disabled:opacity-50"
+                onClick={handleApprove}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B794F6] px-5 py-2 text-sm font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:opacity-50"
               >
-                <XCircle className="h-4 w-4" />
-                Reject
+                <CheckCircle2 className="h-4 w-4" />
+                {submissionStatus === 'approved' ? 'Republish' : 'Approve'}
               </button>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await onApprove({ ...buildDraft(), verified: proofVerified });
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B794F6] px-5 py-2 text-sm font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:opacity-50"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              {submission.status === 'approved' ? 'Republish' : 'Approve'}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

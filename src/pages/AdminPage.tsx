@@ -126,6 +126,7 @@ export function AdminPage() {
 
   // Modals / side panel
   const [editingSub, setEditingSub] = useState<Submission | null>(null);
+  const [editingStory, setEditingStory] = useState<Story | null>(null);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<Submission | null>(null);
   const [rejectNote, setRejectNote] = useState('');
@@ -1240,6 +1241,14 @@ export function AdminPage() {
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
+                          onClick={() => setEditingStory(st)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B794F6]/25 px-3 text-xs text-[#E8DCFF] hover:bg-[#2A1450]"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
                           onClick={async () => {
                             await updateStoryFields(st.id, { verified: !st.verified });
                             await loadAll();
@@ -1471,6 +1480,21 @@ export function AdminPage() {
             setEditingSub(null);
             setRejectTarget(sub);
             setRejectNote('');
+          }}
+        />
+      )}
+
+      {editingStory && (
+        <AdminEditModal
+          mode="published-story"
+          submission={editingStory}
+          settings={settings}
+          onClose={() => setEditingStory(null)}
+          onSaveStory={async (draft) => {
+            await updateStoryFields(editingStory.id, draft);
+            notify('Published story updated.', 'success');
+            setEditingStory(null);
+            await loadAll();
           }}
         />
       )}
