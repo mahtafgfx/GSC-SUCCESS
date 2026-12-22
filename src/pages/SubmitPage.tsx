@@ -77,7 +77,8 @@ export function SubmitPage() {
 
   const selectedCategory = watch('category');
   const isSelfSubmitted = watch('selfSubmitted');
-  const categoryInstitutions = getInstitutionsByCategory(selectedCategory);
+  const categoryInstitutions =
+    selectedCategory === 'Other' ? [] : getInstitutionsByCategory(selectedCategory);
   const yearOptions = Array.from(new Set([DEFAULT_YEAR, ...settings.years])).sort((a, b) => b - a);
 
   useEffect(() => {
@@ -460,34 +461,24 @@ export function SubmitPage() {
               <label htmlFor="institution" className="mb-1.5 block text-xs font-medium text-[#C6B6E8]">
                 {t.submit.fields.institution} *
               </label>
-              {selectedCategory === 'Other' ? (
-                <input
-                  id="institution"
-                  type="text"
-                  placeholder="Enter institution name"
-                  className="cosmic-input"
-                  {...register('institution')}
-                />
-              ) : (
-                <select
-                  id="institution"
-                  className="cosmic-input"
-                  {...register('institution')}
-                >
-                  <option value="" className="bg-[#1A0B33]">
-                    {selectedCategory === 'Medical'
-                      ? 'Select medical college'
-                      : selectedCategory === 'Engineering'
-                        ? 'Select engineering institution'
-                        : 'Select university'}
-                  </option>
-                  {categoryInstitutions.map((inst) => (
-                    <option key={inst} value={inst} className="bg-[#1A0B33]">
-                      {inst}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <input
+                id="institution"
+                type="text"
+                list="institution-suggestions"
+                placeholder="Enter or select an institution"
+                className="cosmic-input"
+                {...register('institution')}
+              />
+              <datalist id="institution-suggestions">
+                {categoryInstitutions.map((inst) => (
+                  <option key={inst} value={inst} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-xs text-[#9884BF]">
+                {lang === 'bn'
+                  ? 'তালিকা থেকে নির্বাচন করুন অথবা প্রতিষ্ঠানের নাম লিখুন।'
+                  : 'Choose a suggestion or enter the institution name manually.'}
+              </p>
               {errors.institution && (
                 <p className="mt-1 text-xs text-rose-300">{errors.institution.message}</p>
               )}
