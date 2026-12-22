@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Save, Upload, X, XCircle } from 'lucide-react';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../../config/cloudinary';
 import { FIXED_COLLEGE, getInstitutionsByCategory } from '../../data/catalogs';
-import { cropAndCompressImage } from '../../lib/imageProcessor';
+import { cropAndCompressImage, type CropResult } from '../../lib/imageProcessor';
 import type { SiteSettings, Story, StoryCategory, Submission } from '../../types';
 
 interface AdminEditModalCommonProps {
@@ -60,6 +60,52 @@ export function AdminEditModal(props: AdminEditModalProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [photoDragOver, setPhotoDragOver] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoCrop, setPhotoCrop] = useState<CropResult | null>(null);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [offsetY, setOffsetY] = useState(-0.3);
+
+  useEffect(() => {
+    if (!photoFile) return;
+    let active = true;
+    setPhotoProcessing(true);
+    setPhotoCrop(null);
+    void cropAndCompressImage(photoFile, {
+      square: true,
+      maxDimension: 640,
+      quality: 0.84,
+      zoom,
+      offsetY,
+    })
+      .then((result) => {
+        if (!active) {
+          URL.revokeObjectURL(result.previewUrl);
+          return;
+        }
+        setPhotoCrop((previous) => {
+          if (previous) URL.revokeObjectURL(previous.previewUrl);
+          return result;
+        });
+        setUploadError('');
+      })
+      .catch((err) => {
+        if (active) setUploadError(err instanceof Error ? err.message : 'Could not process photo');
+      })
+      .finally(() => {
+        if (active) setPhotoProcessing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [photoFile, zoom, offsetY]);
+
+  useEffect(
+    () => () => {
+      if (photoCrop) URL.revokeObjectURL(photoCrop.previewUrl);
+    },
+    [photoCrop]
+  );
 
   const buildDraft = () => ({
     nameEn: nameEn.trim(),
@@ -113,12 +159,19 @@ export function AdminEditModal(props: AdminEditModalProps) {
     }
   };
 
-  const uploadPhotoFile = async (file: File) => {
-    if (uploading) return;
+  const selectPhotoFile = (file: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setUploadError('Please choose a JPG, PNG, or WebP image.');
       return;
     }
+    setPhotoFile(file);
+    setZoom(1);
+    setOffsetY(-0.3);
+    setUploadError('');
+  };
+
+  const uploadSelectedPhoto = async () => {
+    if (uploading || !photoCrop) return;
     if (!isCloudinaryConfigured) {
       setUploadError('Cloudinary env variables are not configured.');
       return;
@@ -126,17 +179,10 @@ export function AdminEditModal(props: AdminEditModalProps) {
     setUploading(true);
     setUploadError('');
     try {
-      const processed = await cropAndCompressImage(file, {
-        square: true,
-        maxDimension: 640,
-        quality: 0.84,
-      });
-      try {
-        const res = await uploadToCloudinary(processed.blob, 'admin-updated-photo.webp');
-        setPhotoUrl(res.url);
-      } finally {
-        URL.revokeObjectURL(processed.previewUrl);
-      }
+      const res = await uploadToCloudinary(photoCrop.blob, 'admin-updated-photo.webp');
+      setPhotoUrl(res.url);
+      setPhotoFile(null);
+      setPhotoCrop(null);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
@@ -147,7 +193,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
   const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
-    if (file) await uploadPhotoFile(file);
+    if (file) selectPhotoFile(file);
     input.value = '';
   };
 
@@ -155,7 +201,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
     e.preventDefault();
     setPhotoDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file) void uploadPhotoFile(file);
+    if (file) selectPhotoFile(file);
   };
 
   return (
@@ -206,9 +252,9 @@ export function AdminEditModal(props: AdminEditModalProps) {
             }`}
           >
             <div className="mx-auto h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-[#B794F6]/30 bg-[#100622] sm:mx-0">
-              {photoUrl ? (
+              {photoCrop || photoUrl ? (
                 <img
-                  src={photoUrl}
+                  src={photoCrop?.previewUrl || photoUrl}
                   alt={nameEn}
                   className="h-full w-full object-cover object-top"
                   referrerPolicy="no-referrer"
@@ -233,7 +279,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#B794F6]/25 px-3 text-xs font-medium text-[#D3BCFF] hover:bg-[#2A1450]">
                   <Upload className="h-3.5 w-3.5" />
-                  <span>{uploading ? 'Uploading...' : 'Replace photo'}</span>
+                  <span>{photoFile ? 'Choose another photo' : 'Replace photo'}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -241,6 +287,16 @@ export function AdminEditModal(props: AdminEditModalProps) {
                     className="sr-only"
                   />
                 </label>
+                {photoFile && (
+                  <button
+                    type="button"
+                    disabled={uploading || photoProcessing || !photoCrop}
+                    onClick={() => void uploadSelectedPhoto()}
+                    className="inline-flex min-h-[40px] items-center rounded-lg bg-[#B794F6] px-3 text-xs font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:opacity-50"
+                  >
+                    {uploading ? 'Uploading...' : photoProcessing ? 'Preparing...' : 'Upload photo'}
+                  </button>
+                )}
                 {proofUrl && (
                   <a
                     href={proofUrl}
@@ -255,6 +311,34 @@ export function AdminEditModal(props: AdminEditModalProps) {
               <p className="text-xs text-[#9884BF]">
                 Drag and drop a JPG, PNG, or WebP photo here, or choose a file.
               </p>
+              {photoFile && (
+                <div className="grid max-w-sm grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="text-xs text-[#9884BF]">
+                    Zoom
+                    <input
+                      type="range"
+                      min={1}
+                      max={2.2}
+                      step={0.05}
+                      value={zoom}
+                      onChange={(e) => setZoom(Number(e.target.value))}
+                      className="mt-1 block w-full accent-[#B794F6]"
+                    />
+                  </label>
+                  <label className="text-xs text-[#9884BF]">
+                    Vertical crop
+                    <input
+                      type="range"
+                      min={-1}
+                      max={1}
+                      step={0.05}
+                      value={offsetY}
+                      onChange={(e) => setOffsetY(Number(e.target.value))}
+                      className="mt-1 block w-full accent-[#B794F6]"
+                    />
+                  </label>
+                </div>
+              )}
               {uploadError && <p className="text-xs text-rose-300">{uploadError}</p>}
               <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[#E8DCFF]">
                 <input
