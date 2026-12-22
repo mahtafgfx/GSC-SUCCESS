@@ -419,21 +419,21 @@ export function drawCategoryBackgroundArtwork(
     ctx.lineWidth = 3.2;
     drawStethoscope(ctx, 128, 244, 1.55);
     drawDnaHelix(ctx, W - 96, H * 0.44, 340, 30, -0.22);
-    drawMedicalCross(ctx, W - 112, 116, 62);
+    drawMedicalCross(ctx, W - 88, 110, 48);
     drawMedicalCross(ctx, 92, H - 160, 50);
 
     ctx.strokeStyle = strokeSubtle;
     ctx.lineWidth = 3;
     drawHeartbeatLine(ctx, 38, H - 122, 320, 34);
     drawHeartbeatLine(ctx, W - 358, H - 122, 320, 34);
-    drawMedicalCross(ctx, 162, 122, 28);
+    drawMedicalCross(ctx, 200, 176, 28);
   }
 
   if (categories.includes('Engineering')) {
     ctx.strokeStyle = strokePrimary;
     ctx.lineWidth = 3;
-    drawGear(ctx, W - 112, 118, 66, 10);
-    drawGear(ctx, W - 184, 190, 38, 8);
+    drawGear(ctx, W - 100, 210, 52, 10);
+    drawGear(ctx, W - 195, 180, 30, 8);
     drawDraftingCompass(ctx, 104, H - 178, 112, 0.2);
     drawCircuitLines(ctx, 28, 190, 1, 1.15);
     drawCircuitLines(ctx, W - 28, H - 236, -1, 1.15);
@@ -445,7 +445,7 @@ export function drawCategoryBackgroundArtwork(
   ) {
     ctx.strokeStyle = strokePrimary;
     ctx.lineWidth = 3;
-    drawGraduationCap(ctx, W - 116, 112, 86, 0.14);
+    drawGraduationCap(ctx, W - 215, 112, 68, 0.14);
     drawOpenBook(ctx, 118, H - 168, 112, 72, -0.14);
     drawFountainPen(ctx, W - 108, H - 174, 86, -0.62);
 
