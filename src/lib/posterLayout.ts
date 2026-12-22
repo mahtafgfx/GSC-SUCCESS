@@ -354,7 +354,7 @@ export function computeSmartGridLayout(
         : hasTop3Spotlight && r === 0 && count >= 5
           ? 'podium'
           : 'standard';
-    const shape: 'rounded' | 'circle' = isCompact ? 'circle' : 'rounded';
+    const shape: 'rounded' | 'circle' = isCompact || count === 9 ? 'circle' : 'rounded';
 
     for (let c = 0; c < cols && itemIndex < count; c += 1) {
       slots.push({

@@ -628,7 +628,8 @@ function drawStudentCard(
   medal: MedalInfo | undefined,
   palette: TemplatePalette,
   lang: 'en' | 'bn',
-  showCategoryBadge: boolean
+  showCategoryBadge: boolean,
+  studentCount: number
 ) {
   const { x, y, w, h, tier, shape } = slot;
   const medalStyle = medal ? MEDAL_STYLES[medal.rank] : null;
@@ -701,10 +702,18 @@ function drawStudentCard(
       : '';
 
   const padX = tier === 'compact' ? 12 : tier === 'hero' ? 38 : 18;
+  const isDenseGrid = studentCount >= 9;
+  const podiumTextReserve = isDenseGrid ? 110 : 136;
+  const standardTextReserve = isDenseGrid ? 92 : 122;
+  const compactTextReserve = isDenseGrid ? 52 : 88;
   const textReserve =
-    tier === 'hero' ? 188 : tier === 'podium' ? 136 : tier === 'standard' ? 122 : 88;
+    tier === 'hero' ? 188
+      : tier === 'podium' ? podiumTextReserve
+        : tier === 'standard' ? standardTextReserve
+          : compactTextReserve;
   const topPad = medalStyle ? (tier === 'compact' ? 36 : 42) : tier === 'hero' ? 34 : tier === 'compact' ? 14 : 20;
-  const minPhotoH = tier === 'compact' && medalStyle && story.category === 'Medical' ? 34 : 58;
+  const minPhotoH =
+    !isDenseGrid && tier === 'compact' && medalStyle && story.category === 'Medical' ? 34 : 58;
   const maxPhotoH = Math.max(minPhotoH, h - topPad - textReserve);
   const maxPhotoW = w - padX * 2;
 
@@ -745,7 +754,15 @@ function drawStudentCard(
 
   const nameMax = tier === 'hero' ? 40 : tier === 'podium' ? 25 : tier === 'standard' ? 21 : 15;
   const nameMin = tier === 'hero' ? 24 : tier === 'podium' ? 15 : tier === 'standard' ? 13 : 11;
-  const nameLayout = layoutTextLines(ctx, displayName, textMaxW, nameMax, nameMin, 700, 2);
+  const nameLayout = layoutTextLines(
+    ctx,
+    displayName,
+    textMaxW,
+    nameMax,
+    nameMin,
+    700,
+    tier === 'compact' ? 1 : 2
+  );
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -759,20 +776,16 @@ function drawStudentCard(
 
   cursorY += tier === 'hero' ? 7 : tier === 'compact' ? 2 : 3;
 
-  if (meritText) {
+  const meritLineText =
+    story.category === 'Medical'
+      ? [meritText, getExamUnitLabel(story)].filter(Boolean).join(' · ')
+      : meritText;
+  if (meritLineText) {
     const meritSize = tier === 'hero' ? 20 : tier === 'podium' ? 14 : tier === 'standard' ? 12.5 : 10;
     ctx.fillStyle = palette.textMuted;
     ctx.font = `600 ${meritSize}px "Inter", "Noto Sans Bengali", sans-serif`;
-    ctx.fillText(meritText, cx, cursorY);
+    ctx.fillText(meritLineText, cx, cursorY);
     cursorY += meritSize + (tier === 'hero' ? 7 : 4);
-  }
-
-  if (story.category === 'Medical') {
-    const courseSize = tier === 'hero' ? 18 : tier === 'podium' ? 13 : tier === 'standard' ? 12 : 10;
-    ctx.fillStyle = palette.textSecondary;
-    ctx.font = `500 ${courseSize}px "Inter", sans-serif`;
-    ctx.fillText(getExamUnitLabel(story), cx, cursorY);
-    cursorY += courseSize + (tier === 'hero' ? 8 : 4);
   }
 
   const instSize = tier === 'hero' ? 26 : tier === 'podium' ? 18 : tier === 'standard' ? 15.5 : 12.5;
@@ -949,7 +962,8 @@ export async function renderGroupPoster(
       medalMap.get(story.id),
       palette,
       options.lang,
-      isMixedCategories
+      isMixedCategories,
+      orderedStories.length
     );
   }
 
