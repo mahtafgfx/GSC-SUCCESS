@@ -705,7 +705,7 @@ function drawStudentCard(
   const isDenseGrid = studentCount >= 9;
   const podiumTextReserve = isDenseGrid ? 110 : 136;
   const standardTextReserve = isDenseGrid ? 92 : 122;
-  const compactTextReserve = isDenseGrid ? 52 : 88;
+  const compactTextReserve = isDenseGrid ? 64 : 88;
   const textReserve =
     tier === 'hero' ? 188
       : tier === 'podium' ? podiumTextReserve
@@ -941,7 +941,7 @@ export async function renderGroupPoster(
     x: padX,
     y: 308,
     w: W - padX * 2,
-    h: H - 278 - footerHeight - 24,
+    h: H - 308 - footerHeight - 36,
   };
   const hasTop3Spotlight = orderedStories.some((s) => medalMap.has(s.id));
   const slots = computeSmartGridLayout(
@@ -1032,15 +1032,30 @@ export async function renderGroupPoster(
   );
   ctx.fillStyle = palette.textMuted;
   ctx.font = '500 15px "Inter", "Noto Sans Bengali", sans-serif';
-  ctx.fillText(catParts.join('  ·  ') || 'Government Science College', padX + totalWidth + 14, fy + 53);
+  const categorySummaryX = padX + totalWidth + 14;
+  ctx.fillText(
+    catParts.join('  ·  ') || 'Government Science College',
+    categorySummaryX,
+    fy + 53,
+    Math.max(80, W - padX * 2 - 330 - (categorySummaryX - padX))
+  );
 
   const rightX = W - padX;
   const markSize = 36;
-  ctx.textAlign = 'right';
-  ctx.fillStyle = palette.textMuted;
-  ctx.font = '500 14px "Inter", sans-serif';
-  ctx.fillText(getWebsiteHost(options.siteDomain), rightX, fy + 26);
+  const websiteHost = getWebsiteHost(options.siteDomain);
+  ctx.font = '700 17px "Inter", sans-serif';
+  const hostWidth = Math.min(ctx.measureText(websiteHost).width + 20, 286);
+  roundRect(ctx, rightX - hostWidth, fy + 12, hostWidth, 30, 15);
+  ctx.fillStyle = palette.badgeFill;
+  ctx.fill();
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = palette.textPrimary;
+  ctx.textAlign = 'center';
+  ctx.fillText(websiteHost, rightX - hostWidth / 2, fy + 27, hostWidth - 16);
 
+  ctx.textAlign = 'right';
   ctx.fillStyle = palette.textSecondary;
   ctx.font = '600 16px "Inter", sans-serif';
   ctx.fillText('Credit: GSCITC', rightX - markSize - 8, fy + 54);

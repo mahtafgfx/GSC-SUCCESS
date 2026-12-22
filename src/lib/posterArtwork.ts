@@ -429,7 +429,16 @@ export function drawCategoryBackgroundArtwork(
     drawMedicalCross(ctx, 200, 176, 28);
   }
 
-  if (categories.includes('Engineering')) {
+  const normalizedCategories = new Set(
+    categories.map((category) =>
+      category === 'Agriculture University' ? 'University' : category
+    )
+  );
+  const hasOtherArtworkCategory = [...normalizedCategories].some(
+    (category) => category !== 'Engineering'
+  );
+
+  if (categories.includes('Engineering') && !hasOtherArtworkCategory) {
     ctx.strokeStyle = strokePrimary;
     ctx.lineWidth = 3;
     drawGear(ctx, W - 100, 220, 52, 10);

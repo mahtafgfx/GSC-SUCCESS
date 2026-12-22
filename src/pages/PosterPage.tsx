@@ -25,8 +25,8 @@ import { ThemeSwatches } from '../components/poster/ThemeSwatches';
 const CATEGORY_OPTIONS: StoryCategory[] = [
   'Medical',
   'University',
-  'Agriculture University',
   'Engineering',
+  'Agriculture University',
 ];
 const PER_PAGE_OPTIONS: { value: PosterPerPage; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -48,12 +48,8 @@ export function PosterPage() {
   const [loading, setLoading] = useState(true);
 
   const [selectedYear, setSelectedYear] = useState<number>(DEFAULT_SETTINGS.featuredYear);
-  const [selectedCategories, setSelectedCategories] = useState<StoryCategory[]>([
-    'Medical',
-    'University',
-    'Engineering',
-  ]);
-  const [size, setSize] = useState<PosterSize>('square');
+  const [selectedCategories, setSelectedCategories] = useState<StoryCategory[]>(['Medical']);
+  const [size, setSize] = useState<PosterSize>('portrait');
   const [template, setTemplate] = useState<PosterTemplate>('clean-light');
   const [perPage, setPerPage] = useState<PosterPerPage>('auto');
   const [pageIndex, setPageIndex] = useState(0);
@@ -116,13 +112,8 @@ export function PosterPage() {
   const safePageIndex = Math.min(pageIndex, Math.max(0, pages.length - 1));
 
   const categoriesLabel = useMemo(() => {
-    if (selectedCategories.length === CATEGORY_OPTIONS.length) {
-      return lang === 'bn'
-        ? 'মেডিকেল, বিশ্ববিদ্যালয় ও ইঞ্জিনিয়ারিং'
-        : 'Medical, University & Engineering';
-    }
     return selectedCategories.map((c) => t.common.categories[c]).join(', ');
-  }, [selectedCategories, lang, t.common.categories]);
+  }, [selectedCategories, t.common.categories]);
 
   useEffect(() => {
     setPageIndex(0);

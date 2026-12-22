@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type DragEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Save, Upload, X, XCircle } from 'lucide-react';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../../config/cloudinary';
 import { FIXED_COLLEGE, getInstitutionsByCategory } from '../../data/catalogs';
@@ -59,6 +59,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [photoDragOver, setPhotoDragOver] = useState(false);
 
   const buildDraft = () => ({
     nameEn: nameEn.trim(),
@@ -112,9 +113,12 @@ export function AdminEditModal(props: AdminEditModalProps) {
     }
   };
 
-  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadPhotoFile = async (file: File) => {
+    if (uploading) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setUploadError('Please choose a JPG, PNG, or WebP image.');
+      return;
+    }
     if (!isCloudinaryConfigured) {
       setUploadError('Cloudinary env variables are not configured.');
       return;
@@ -127,13 +131,31 @@ export function AdminEditModal(props: AdminEditModalProps) {
         maxDimension: 640,
         quality: 0.84,
       });
-      const res = await uploadToCloudinary(processed.blob, 'admin-updated-photo.webp');
-      setPhotoUrl(res.url);
+      try {
+        const res = await uploadToCloudinary(processed.blob, 'admin-updated-photo.webp');
+        setPhotoUrl(res.url);
+      } finally {
+        URL.revokeObjectURL(processed.previewUrl);
+      }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
+  };
+
+  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (file) await uploadPhotoFile(file);
+    input.value = '';
+  };
+
+  const handlePhotoDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setPhotoDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) void uploadPhotoFile(file);
   };
 
   return (
@@ -169,7 +191,20 @@ export function AdminEditModal(props: AdminEditModalProps) {
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {/* Large Photo Preview + Proof */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-[#B794F6]/18 bg-[#1A0B33]/70 p-4 sm:flex-row sm:items-start">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+              setPhotoDragOver(true);
+            }}
+            onDragLeave={() => setPhotoDragOver(false)}
+            onDrop={handlePhotoDrop}
+            className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-start ${
+              photoDragOver
+                ? 'border-[#D3BCFF] bg-[#2A1450]/80'
+                : 'border-[#B794F6]/18 bg-[#1A0B33]/70'
+            }`}
+          >
             <div className="mx-auto h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-[#B794F6]/30 bg-[#100622] sm:mx-0">
               {photoUrl ? (
                 <img
@@ -217,6 +252,9 @@ export function AdminEditModal(props: AdminEditModalProps) {
                   </a>
                 )}
               </div>
+              <p className="text-xs text-[#9884BF]">
+                Drag and drop a JPG, PNG, or WebP photo here, or choose a file.
+              </p>
               {uploadError && <p className="text-xs text-rose-300">{uploadError}</p>}
               <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[#E8DCFF]">
                 <input
@@ -411,7 +449,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#B794F6]/15 bg-[#100622]/95 px-5 py-4">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || uploading}
             onClick={handleSave}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#B794F6]/30 bg-[#1A0B33] px-4 py-2 text-sm font-medium text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50"
           >
@@ -426,7 +464,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
                 submissionStatus !== 'deleted' && (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || uploading}
                     onClick={handleReject}
                     className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-400/35 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-500/15 disabled:opacity-50"
                   >
@@ -436,7 +474,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
                 )}
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || uploading}
                 onClick={handleApprove}
                 className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#B794F6] px-5 py-2 text-sm font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:opacity-50"
               >
