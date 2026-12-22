@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { ADMIN_EMAIL, auth, db } from '../config/firebase';
+import { auth, db } from '../config/firebase';
 import type { Language } from '../types';
 
 export interface ToastItem {
@@ -104,20 +104,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setAdminChecking(true);
       try {
-        const emailMatch =
-          nextUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-          nextUser.emailVerified;
-        if (emailMatch) {
-          setIsAdmin(true);
-        } else {
-          const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
-          setIsAdmin(adminDoc.exists() && nextUser.emailVerified);
-        }
+        const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
+        setIsAdmin(adminDoc.exists() && nextUser.emailVerified);
       } catch {
-        setIsAdmin(
-          nextUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-            nextUser.emailVerified
-        );
+        setIsAdmin(false);
       } finally {
         setAdminChecking(false);
         setAuthReady(true);

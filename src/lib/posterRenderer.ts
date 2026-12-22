@@ -10,11 +10,12 @@ import type { PosterSize, PosterTemplate, Story, StoryCategory } from '../types'
 import {
   drawCategoryBackgroundArtwork,
   drawCategoryEmblemBadge,
-  resolvePosterTheme,
+  drawCategoryIconRow,
 } from './posterArtwork';
 import {
   computeSmartGridLayout,
   computeTop3MedalMap,
+  getExamUnitLabel,
   getPosterDimensions,
   paginateForPoster,
   type CardSlot,
@@ -41,6 +42,9 @@ interface TemplatePalette {
   footerBg: string;
   logoRing: string;
   goldAccent: string;
+  artworkPrimary: string;
+  artworkSecondary: string;
+  swatchAccent: string;
   isLight: boolean;
 }
 
@@ -54,14 +58,17 @@ const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
     textPrimary: '#F7F3FF',
     textSecondary: '#D6C7F7',
     textMuted: '#A795CC',
-    cardFill: 'rgba(42, 20, 80, 0.64)',
+    cardFill: 'rgba(42, 20, 80, 0.84)',
     cardStroke: 'rgba(183, 148, 246, 0.28)',
     badgeFill: 'rgba(183, 148, 246, 0.18)',
     badgeText: '#E9DDFF',
     divider: 'rgba(183, 148, 246, 0.26)',
-    footerBg: 'rgba(12, 5, 26, 0.58)',
+    footerBg: 'rgba(12, 5, 26, 0.78)',
     logoRing: 'rgba(211, 188, 255, 0.60)',
     goldAccent: '#F5C542',
+    artworkPrimary: 'rgba(211, 188, 255, 0.35)',
+    artworkSecondary: 'rgba(183, 148, 246, 0.30)',
+    swatchAccent: '#B794F6',
     isLight: false,
   },
   'clean-light': {
@@ -81,6 +88,9 @@ const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
     footerBg: 'rgba(255, 255, 255, 0.72)',
     logoRing: 'rgba(106, 63, 181, 0.35)',
     goldAccent: '#D99E1B',
+    artworkPrimary: 'rgba(74, 44, 130, 0.35)',
+    artworkSecondary: 'rgba(106, 63, 181, 0.30)',
+    swatchAccent: '#6A3FB5',
     isLight: true,
   },
   'gold-celebration': {
@@ -92,17 +102,149 @@ const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
     textPrimary: '#FFFDF7',
     textSecondary: '#DDD0F7',
     textMuted: '#B3A0D4',
-    cardFill: 'rgba(34, 15, 66, 0.80)',
+    cardFill: 'rgba(34, 15, 66, 0.88)',
     cardStroke: 'rgba(245, 197, 66, 0.30)',
     badgeFill: 'rgba(245, 197, 66, 0.15)',
     badgeText: '#F8DA7E',
     divider: 'rgba(245, 197, 66, 0.34)',
-    footerBg: 'rgba(10, 4, 22, 0.68)',
+    footerBg: 'rgba(10, 4, 22, 0.80)',
     logoRing: 'rgba(245, 197, 66, 0.72)',
     goldAccent: '#F5C542',
+    artworkPrimary: 'rgba(250, 224, 142, 0.35)',
+    artworkSecondary: 'rgba(245, 197, 66, 0.30)',
+    swatchAccent: '#F5C542',
+    isLight: false,
+  },
+  'royal-navy-gold': {
+    bgStops: ['#071629', '#102B4C', '#173B61'],
+    titleGlow: 'rgba(236, 190, 82, 0.20)',
+    bottomGlow: 'rgba(38, 89, 133, 0.35)',
+    starColor: 'rgba(245, 220, 159, ',
+    frameStroke: 'rgba(231, 190, 98, 0.44)',
+    textPrimary: '#FFF9E9',
+    textSecondary: '#E5D5AD',
+    textMuted: '#B6AA8C',
+    cardFill: 'rgba(8, 28, 49, 0.88)',
+    cardStroke: 'rgba(225, 187, 95, 0.42)',
+    badgeFill: 'rgba(225, 187, 95, 0.20)',
+    badgeText: '#FFE9A6',
+    divider: 'rgba(225, 187, 95, 0.38)',
+    footerBg: 'rgba(5, 18, 32, 0.78)',
+    logoRing: 'rgba(245, 220, 159, 0.70)',
+    goldAccent: '#E5BC62',
+    artworkPrimary: 'rgba(245, 220, 159, 0.35)',
+    artworkSecondary: 'rgba(229, 188, 98, 0.30)',
+    swatchAccent: '#E5BC62',
+    isLight: false,
+  },
+  'emerald-luxe': {
+    bgStops: ['#061B17', '#0B382C', '#155443'],
+    titleGlow: 'rgba(106, 210, 163, 0.20)',
+    bottomGlow: 'rgba(27, 112, 80, 0.36)',
+    starColor: 'rgba(176, 239, 207, ',
+    frameStroke: 'rgba(117, 209, 166, 0.40)',
+    textPrimary: '#F1FFF8',
+    textSecondary: '#C0E9D3',
+    textMuted: '#91BBA5',
+    cardFill: 'rgba(6, 35, 28, 0.88)',
+    cardStroke: 'rgba(117, 209, 166, 0.38)',
+    badgeFill: 'rgba(117, 209, 166, 0.19)',
+    badgeText: '#D9FFEA',
+    divider: 'rgba(117, 209, 166, 0.34)',
+    footerBg: 'rgba(3, 23, 18, 0.78)',
+    logoRing: 'rgba(176, 239, 207, 0.65)',
+    goldAccent: '#A6E5C2',
+    artworkPrimary: 'rgba(176, 239, 207, 0.35)',
+    artworkSecondary: 'rgba(117, 209, 166, 0.30)',
+    swatchAccent: '#75D1A6',
+    isLight: false,
+  },
+  'rose-gold': {
+    bgStops: ['#28171D', '#4A2932', '#68404A'],
+    titleGlow: 'rgba(246, 190, 171, 0.20)',
+    bottomGlow: 'rgba(178, 102, 105, 0.34)',
+    starColor: 'rgba(255, 218, 204, ',
+    frameStroke: 'rgba(232, 166, 145, 0.42)',
+    textPrimary: '#FFF7F3',
+    textSecondary: '#F2D2C7',
+    textMuted: '#C9A8A0',
+    cardFill: 'rgba(48, 26, 33, 0.88)',
+    cardStroke: 'rgba(232, 166, 145, 0.38)',
+    badgeFill: 'rgba(232, 166, 145, 0.20)',
+    badgeText: '#FFE5D9',
+    divider: 'rgba(232, 166, 145, 0.34)',
+    footerBg: 'rgba(33, 19, 24, 0.78)',
+    logoRing: 'rgba(255, 218, 204, 0.66)',
+    goldAccent: '#E8A691',
+    artworkPrimary: 'rgba(255, 218, 204, 0.35)',
+    artworkSecondary: 'rgba(232, 166, 145, 0.30)',
+    swatchAccent: '#E8A691',
+    isLight: false,
+  },
+  'midnight-silver': {
+    bgStops: ['#090C12', '#171C26', '#252D3A'],
+    titleGlow: 'rgba(202, 214, 231, 0.18)',
+    bottomGlow: 'rgba(83, 101, 126, 0.34)',
+    starColor: 'rgba(223, 232, 244, ',
+    frameStroke: 'rgba(191, 205, 225, 0.42)',
+    textPrimary: '#F7FAFF',
+    textSecondary: '#D0DAE8',
+    textMuted: '#A5B0C0',
+    cardFill: 'rgba(14, 18, 26, 0.90)',
+    cardStroke: 'rgba(191, 205, 225, 0.38)',
+    badgeFill: 'rgba(191, 205, 225, 0.18)',
+    badgeText: '#E8F0FB',
+    divider: 'rgba(191, 205, 225, 0.34)',
+    footerBg: 'rgba(7, 10, 15, 0.80)',
+    logoRing: 'rgba(223, 232, 244, 0.68)',
+    goldAccent: '#D5DFED',
+    artworkPrimary: 'rgba(223, 232, 244, 0.35)',
+    artworkSecondary: 'rgba(191, 205, 225, 0.30)',
+    swatchAccent: '#C4D0E0',
+    isLight: false,
+  },
+  'ocean-teal': {
+    bgStops: ['#061D25', '#0A3942', '#10535B'],
+    titleGlow: 'rgba(113, 222, 216, 0.20)',
+    bottomGlow: 'rgba(23, 126, 133, 0.36)',
+    starColor: 'rgba(177, 244, 238, ',
+    frameStroke: 'rgba(107, 213, 207, 0.42)',
+    textPrimary: '#F1FFFE',
+    textSecondary: '#C1EBE8',
+    textMuted: '#91C3C2',
+    cardFill: 'rgba(5, 35, 41, 0.90)',
+    cardStroke: 'rgba(107, 213, 207, 0.38)',
+    badgeFill: 'rgba(107, 213, 207, 0.19)',
+    badgeText: '#D8FFFC',
+    divider: 'rgba(107, 213, 207, 0.34)',
+    footerBg: 'rgba(3, 24, 30, 0.80)',
+    logoRing: 'rgba(177, 244, 238, 0.66)',
+    goldAccent: '#78DAD4',
+    artworkPrimary: 'rgba(177, 244, 238, 0.35)',
+    artworkSecondary: 'rgba(107, 213, 207, 0.30)',
+    swatchAccent: '#6BD5CF',
     isLight: false,
   },
 };
+
+const TEMPLATE_LABELS: Record<PosterTemplate, string> = {
+  'purple-night': 'Purple Night',
+  'clean-light': 'Clean Light',
+  'gold-celebration': 'Gold Celebration',
+  'royal-navy-gold': 'Royal Navy and Gold',
+  'emerald-luxe': 'Emerald Luxe',
+  'rose-gold': 'Rose Gold',
+  'midnight-silver': 'Midnight Black and Silver',
+  'ocean-teal': 'Ocean Teal',
+};
+
+export const POSTER_THEME_OPTIONS = (Object.keys(TEMPLATES) as PosterTemplate[]).map((id) => ({
+  id,
+  label: TEMPLATE_LABELS[id],
+  background: TEMPLATES[id].bgStops[1],
+  accent: TEMPLATES[id].swatchAccent,
+  text: TEMPLATES[id].textPrimary,
+}));
 
 const MEDAL_STYLES: Record<
   MedalRank,
@@ -284,9 +426,14 @@ function drawPosterBackground(
     ctx.fill();
   }
 
-  // Category-themed line artwork strictly in corners and margins
-  const theme = resolvePosterTheme(categories);
-  drawCategoryBackgroundArtwork(ctx, width, height, theme, palette.isLight);
+  drawCategoryBackgroundArtwork(
+    ctx,
+    width,
+    height,
+    categories,
+    palette.artworkPrimary,
+    palette.artworkSecondary
+  );
 
   // Wide margin outer frame line
   ctx.save();
@@ -490,10 +637,10 @@ function drawStudentCard(
   // Card background
   ctx.save();
   roundRect(ctx, x, y, w, h, cardRadius);
-  ctx.fillStyle = medalStyle && !palette.isLight ? medalStyle.tint : palette.cardFill;
+  ctx.fillStyle = palette.cardFill;
   ctx.fill();
-  if (medalStyle && palette.isLight) {
-    ctx.fillStyle = palette.cardFill;
+  if (medalStyle) {
+    ctx.fillStyle = medalStyle.tint;
     ctx.fill();
   }
   ctx.strokeStyle = medalStyle ? medalStyle.border : palette.cardStroke;
@@ -503,7 +650,12 @@ function drawStudentCard(
 
   // Top-left medal badge showing rank AND exam/unit (e.g. "#1 MBBS", "#1 BDS", "#2 BUET")
   if (medalStyle && medal) {
-    const badgeLabel = medal.unitLabel ? `#${medal.rank} ${medal.unitLabel}` : `#${medal.rank}`;
+    const badgeLabel =
+      story.category === 'Medical'
+        ? `#${medal.rank}`
+        : medal.unitLabel
+          ? `#${medal.rank} ${medal.unitLabel}`
+          : `#${medal.rank}`;
     const fontSize = tier === 'compact' ? 11 : 13;
     ctx.save();
     ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
@@ -530,7 +682,11 @@ function drawStudentCard(
       x + w - badgeRadius - 10,
       y + badgeRadius + 10,
       badgeRadius,
-      palette.isLight
+      {
+        fill: palette.bgStops[0],
+        stroke: palette.cardStroke,
+        icon: palette.textSecondary,
+      }
     );
   }
 
@@ -546,9 +702,10 @@ function drawStudentCard(
 
   const padX = tier === 'compact' ? 12 : tier === 'hero' ? 38 : 18;
   const textReserve =
-    tier === 'hero' ? 168 : tier === 'podium' ? 116 : tier === 'standard' ? 102 : 76;
+    tier === 'hero' ? 188 : tier === 'podium' ? 136 : tier === 'standard' ? 122 : 88;
   const topPad = medalStyle ? (tier === 'compact' ? 36 : 42) : tier === 'hero' ? 34 : tier === 'compact' ? 14 : 20;
-  const maxPhotoH = Math.max(58, h - topPad - textReserve);
+  const minPhotoH = tier === 'compact' && medalStyle && story.category === 'Medical' ? 34 : 58;
+  const maxPhotoH = Math.max(minPhotoH, h - topPad - textReserve);
   const maxPhotoW = w - padX * 2;
 
   let pw = maxPhotoW;
@@ -600,33 +757,28 @@ function drawStudentCard(
     cursorY += lineStep;
   }
 
-  cursorY += tier === 'hero' ? 8 : tier === 'compact' ? 2 : 4;
-
-  const instSize = tier === 'hero' ? 26 : tier === 'podium' ? 18 : tier === 'standard' ? 15.5 : 12.5;
-  ctx.fillStyle = medalStyle && !palette.isLight ? medalStyle.ring : palette.textSecondary;
-  ctx.font = `700 ${instSize}px "Inter", "Noto Sans Bengali", sans-serif`;
-  ctx.fillText(shortInst, cx, cursorY);
-  cursorY += instSize + (tier === 'hero' ? 12 : tier === 'compact' ? 4 : 7);
+  cursorY += tier === 'hero' ? 7 : tier === 'compact' ? 2 : 3;
 
   if (meritText) {
-    const badgeFont = tier === 'hero' ? 21 : tier === 'podium' ? 14 : tier === 'standard' ? 13 : 11;
-    ctx.font = `700 ${badgeFont}px "Inter", "Noto Sans Bengali", sans-serif`;
-    const bw = Math.min(textMaxW, ctx.measureText(meritText).width + (tier === 'hero' ? 32 : 20));
-    const bh = tier === 'hero' ? 38 : tier === 'compact' ? 20 : 25;
-    const bx = cx - bw / 2;
-    const by = cursorY;
-
-    if (by + bh <= y + h - 4) {
-      ctx.save();
-      roundRect(ctx, bx, by, bw, bh, bh / 2);
-      ctx.fillStyle = medalStyle ? medalStyle.badgeBg : palette.badgeFill;
-      ctx.fill();
-      ctx.fillStyle = medalStyle ? medalStyle.badgeText : palette.badgeText;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(meritText, cx, by + bh / 2 + 0.5);
-      ctx.restore();
-    }
+    const meritSize = tier === 'hero' ? 20 : tier === 'podium' ? 14 : tier === 'standard' ? 12.5 : 10;
+    ctx.fillStyle = palette.textMuted;
+    ctx.font = `600 ${meritSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+    ctx.fillText(meritText, cx, cursorY);
+    cursorY += meritSize + (tier === 'hero' ? 7 : 4);
   }
+
+  if (story.category === 'Medical') {
+    const courseSize = tier === 'hero' ? 18 : tier === 'podium' ? 13 : tier === 'standard' ? 12 : 10;
+    ctx.fillStyle = palette.textSecondary;
+    ctx.font = `500 ${courseSize}px "Inter", sans-serif`;
+    ctx.fillText(getExamUnitLabel(story), cx, cursorY);
+    cursorY += courseSize + (tier === 'hero' ? 8 : 4);
+  }
+
+  const instSize = tier === 'hero' ? 26 : tier === 'podium' ? 18 : tier === 'standard' ? 15.5 : 12.5;
+  ctx.fillStyle = palette.textSecondary;
+  ctx.font = `700 ${instSize}px "Inter", "Noto Sans Bengali", sans-serif`;
+  ctx.fillText(shortInst, cx, cursorY);
 }
 
 export async function renderGroupPoster(
@@ -756,8 +908,17 @@ export async function renderGroupPoster(
   ctx.font = '600 21px "Inter", "Noto Sans Bengali", sans-serif';
   ctx.fillText(options.categoriesLabel, W / 2, 214);
 
+  drawCategoryIconRow(
+    ctx,
+    uniqueCategories,
+    W / 2,
+    260,
+    palette.artworkPrimary,
+    palette.artworkSecondary
+  );
+
   ctx.fillStyle = palette.divider;
-  ctx.fillRect(padX, 254, W - padX * 2, 1.5);
+  ctx.fillRect(padX, 284, W - padX * 2, 1.5);
 
   // -------------------------------------------------------------------------
   // SMART GRID BODY
@@ -765,7 +926,7 @@ export async function renderGroupPoster(
   const footerHeight = 114;
   const bounds = {
     x: padX,
-    y: 278,
+    y: 308,
     w: W - padX * 2,
     h: H - 278 - footerHeight - 24,
   };
@@ -930,34 +1091,42 @@ export async function renderIndividualCard(
     ctx.fillText(options.pageIndicator, W - pad, isPortrait ? 98 : 86);
   }
 
-  // "Mabrouk" celebration heading with subtle flanking hairlines
-  const mabroukY = isPortrait ? 156 : 128;
-  const mabroukText = options.lang === 'bn' ? 'মোবারক · MABROUK' : 'MABROUK';
+  drawCategoryIconRow(
+    ctx,
+    [story.category],
+    W / 2,
+    isPortrait ? 142 : 124,
+    palette.artworkPrimary,
+    palette.artworkSecondary
+  );
+
+  const congratulationsY = isPortrait ? 180 : 156;
+  const congratulationsText = 'Congratulations';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 28px "Inter", "Noto Sans Bengali", sans-serif';
-  const mabroukW = ctx.measureText(mabroukText).width;
+  ctx.font = '700 27px "Inter", sans-serif';
+  const congratulationsW = ctx.measureText(congratulationsText).width;
 
-  const lineLen = isPortrait ? 110 : 90;
+  const lineLen = isPortrait ? 100 : 80;
   ctx.strokeStyle = palette.goldAccent;
   ctx.globalAlpha = 0.65;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - mabroukW / 2 - 22 - lineLen, mabroukY);
-  ctx.lineTo(W / 2 - mabroukW / 2 - 22, mabroukY);
-  ctx.moveTo(W / 2 + mabroukW / 2 + 22, mabroukY);
-  ctx.lineTo(W / 2 + mabroukW / 2 + 22 + lineLen, mabroukY);
+  ctx.moveTo(W / 2 - congratulationsW / 2 - 22 - lineLen, congratulationsY);
+  ctx.lineTo(W / 2 - congratulationsW / 2 - 22, congratulationsY);
+  ctx.moveTo(W / 2 + congratulationsW / 2 + 22, congratulationsY);
+  ctx.lineTo(W / 2 + congratulationsW / 2 + 22 + lineLen, congratulationsY);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  ctx.fillStyle = palette.isLight ? '#6A3FB5' : palette.goldAccent;
-  ctx.fillText(mabroukText, W / 2, mabroukY + 1);
+  ctx.fillStyle = palette.isLight ? palette.textSecondary : palette.goldAccent;
+  ctx.fillText(congratulationsText, W / 2, congratulationsY + 1);
 
   // Large 4:5 double-bordered photo frame (~55% of width on portrait, balanced on square)
   const pw = isPortrait ? Math.round(W * 0.54) : Math.round(W * 0.41);
   const ph = Math.round(pw * 1.25);
   const px = (W - pw) / 2;
-  const py = isPortrait ? 200 : 164;
+  const py = isPortrait ? 228 : 184;
 
   // Soft outer glow behind frame
   ctx.save();
@@ -971,11 +1140,7 @@ export async function renderIndividualCard(
   );
   glowGrad.addColorStop(
     0,
-    options.template === 'gold-celebration'
-      ? 'rgba(245, 197, 66, 0.28)'
-      : palette.isLight
-        ? 'rgba(106, 63, 181, 0.16)'
-        : 'rgba(183, 148, 246, 0.32)'
+    palette.titleGlow
   );
   glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glowGrad;
@@ -986,11 +1151,7 @@ export async function renderIndividualCard(
   ctx.save();
   roundRect(ctx, px - 12, py - 12, pw + 24, ph + 24, 38);
   ctx.strokeStyle =
-    options.template === 'gold-celebration'
-      ? 'rgba(245, 197, 66, 0.72)'
-      : palette.isLight
-        ? 'rgba(106, 63, 181, 0.35)'
-        : 'rgba(211, 188, 255, 0.55)';
+    palette.frameStroke;
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.restore();
@@ -1006,7 +1167,7 @@ export async function renderIndividualCard(
     ph,
     'rounded',
     28,
-    palette.isLight ? '#FFFFFF' : '#F5F0FF',
+    palette.logoRing,
     4
   );
 
@@ -1017,7 +1178,11 @@ export async function renderIndividualCard(
     px + pw - 8,
     py + ph - 8,
     isPortrait ? 32 : 28,
-    palette.isLight
+    {
+      fill: palette.bgStops[0],
+      stroke: palette.cardStroke,
+      icon: palette.textSecondary,
+    }
   );
 
   // Dynamic balanced typography stack filling the space cleanly down to the footer
@@ -1103,9 +1268,9 @@ export async function renderIndividualCard(
     const bx = (W - bw) / 2;
     ctx.save();
     roundRect(ctx, bx, cursorY, bw, badgeH, badgeH / 2);
-    ctx.fillStyle = '#F5C542';
+    ctx.fillStyle = palette.badgeFill;
     ctx.fill();
-    ctx.fillStyle = '#1A0B33';
+    ctx.fillStyle = palette.badgeText;
     ctx.textBaseline = 'middle';
     ctx.fillText(meritBadgeText, W / 2, cursorY + badgeH / 2 + 1);
     ctx.restore();

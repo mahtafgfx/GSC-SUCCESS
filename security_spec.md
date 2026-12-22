@@ -4,7 +4,7 @@
 1. **Default Deny**: Every unmatched path is denied (`match /{document=**} { allow read, write: if false; }`).
 2. **PII Isolation**: Private contact fields (`phone`, `email`, `proofUrl`) exist strictly inside `/submissions/{id}`, which is unreadable by the public and non-admin users. `/stories/{id}` enforces `hasOnly(...)` excluding all PII keys.
 3. **Submission Integrity**: Public users can only create `/submissions/{id}` documents with `status == 'pending'`, `consent == true`, `submittedAt == request.time`, no `proofVerified: true`, and no `rejectionNote` or `storyId`.
-4. **Admin Gate**: Admin operations require `request.auth != null && request.auth.token.email_verified == true && (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || request.auth.token.email == 'info.mahtabmurad@gmail.com')`.
+4. **Admin Gate**: Admin operations require a signed-in, verified account with a matching document in `/admins/{uid}`.
 5. **Visit Counter Safety**: `/visits/{YYYY-MM-DD}` can only be created by the public with `count == 1` and `updatedAt == request.time`, or updated with `incoming.count == existing.count + 1` and `affectedKeys().hasOnly(['count', 'updatedAt'])`.
 6. **Field Bounds & IDs**: Every document ID is checked by `isValidId()` / `isValidDateId()`, every string has explicit `.size()` bounds, URLs must begin with `https://`, and list fields are capped in size.
 
@@ -16,7 +16,7 @@
 5. Public `CREATE /submissions/{id}` with `consent: false` → `PERMISSION_DENIED`
 6. Public `CREATE /submissions/{id}` with shadow field `isAdmin: true` → `PERMISSION_DENIED`
 7. Public `CREATE /stories/{id}` (bypassing review) → `PERMISSION_DENIED`
-8. Unverified email spoofing `info.mahtabmurad@gmail.com` (`email_verified: false`) → `PERMISSION_DENIED`
+8. Verified account without a matching `/admins/{uid}` document → `PERMISSION_DENIED`
 9. Public `CREATE /visits/2026-12-21` with `count: 100` → `PERMISSION_DENIED`
 10. Public `UPDATE /visits/2026-12-21` incrementing `count` by `+5` → `PERMISSION_DENIED`
 11. Public `CREATE /visits/invalid-date` → `PERMISSION_DENIED`

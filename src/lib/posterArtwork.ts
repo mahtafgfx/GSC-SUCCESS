@@ -1,27 +1,5 @@
 import type { StoryCategory } from '../types';
 
-export type PosterThemeKind = 'medical' | 'university' | 'engineering' | 'mixed';
-
-export function resolvePosterTheme(categories: StoryCategory[]): PosterThemeKind {
-  const unique = Array.from(
-    new Set(
-      categories.filter(
-        (c) =>
-          c === 'Medical' ||
-          c === 'University' ||
-          c === 'Agriculture University' ||
-          c === 'Engineering'
-      )
-    )
-  );
-  if (unique.length === 1) {
-    if (unique[0] === 'Medical') return 'medical';
-    if (unique[0] === 'Engineering') return 'engineering';
-    return 'university';
-  }
-  return 'mixed';
-}
-
 function drawHeartbeatLine(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -440,64 +418,110 @@ function drawBlueprintGrid(
 }
 
 /**
- * Draws delicate, low-opacity category artwork in corners and outer margins so it
- * never covers student faces or poster text.
+ * Draws theme-coloured category artwork behind the poster content.
  */
 export function drawCategoryBackgroundArtwork(
   ctx: CanvasRenderingContext2D,
   W: number,
   H: number,
-  theme: PosterThemeKind,
-  isLight: boolean
+  categories: StoryCategory[],
+  strokePrimary: string,
+  strokeSubtle: string
 ) {
-  const strokePrimary = isLight ? 'rgba(106, 63, 181, 0.11)' : 'rgba(211, 188, 255, 0.11)';
-  const strokeSubtle = isLight ? 'rgba(106, 63, 181, 0.055)' : 'rgba(183, 148, 246, 0.06)';
-
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (theme === 'medical') {
+  if (categories.includes('Medical')) {
     ctx.strokeStyle = strokePrimary;
-    ctx.lineWidth = 2.2;
-    drawStethoscope(ctx, 118, 250, 1.05);
-    drawDnaHelix(ctx, W - 92, H * 0.42, 260, 22, -0.22);
-    drawMedicalCross(ctx, W - 110, 112, 46);
-    drawMedicalCross(ctx, 98, H - 188, 36);
+    ctx.lineWidth = 3.2;
+    drawStethoscope(ctx, 128, 244, 1.55);
+    drawDnaHelix(ctx, W - 96, H * 0.44, 340, 30, -0.22);
+    drawMedicalCross(ctx, W - 112, 116, 62);
+    drawMedicalCross(ctx, 92, H - 160, 50);
 
     ctx.strokeStyle = strokeSubtle;
-    ctx.lineWidth = 2;
-    drawHeartbeatLine(ctx, 42, H - 144, 240, 26);
-    drawHeartbeatLine(ctx, W - 282, H - 144, 240, 26);
-    drawMedicalCross(ctx, 162, 118, 20);
-  } else if (theme === 'engineering') {
-    ctx.strokeStyle = strokeSubtle;
-    ctx.lineWidth = 1;
-    drawBlueprintGrid(ctx, W, H, 54);
-
-    ctx.strokeStyle = strokePrimary;
-    ctx.lineWidth = 2;
-    drawGear(ctx, W - 102, 116, 48, 10);
-    drawGear(ctx, W - 158, 170, 28, 8);
-    drawDraftingCompass(ctx, 98, H - 196, 86, 0.2);
-    drawCircuitLines(ctx, 30, 195, 1, 0.9);
-    drawCircuitLines(ctx, W - 30, H - 230, -1, 0.9);
-  } else {
-    // University or mixed graduation theme
-    ctx.strokeStyle = strokePrimary;
-    ctx.lineWidth = 2;
-    drawGraduationCap(ctx, W - 112, 108, 66, 0.14);
-    drawOpenBook(ctx, 104, H - 190, 74, 48, -0.14);
-    drawFountainPen(ctx, W - 98, H - 196, 68, -0.62);
-
-    ctx.strokeStyle = strokeSubtle;
-    ctx.lineWidth = 1.8;
-    drawLaurelBranch(ctx, 96, 224, 52, 1);
-    drawLaurelBranch(ctx, W - 96, 224, 52, -1);
-    drawOpenBook(ctx, W - 108, 242, 46, 30, 0.12);
-    drawGraduationCap(ctx, 104, 110, 44, -0.12);
+    ctx.lineWidth = 3;
+    drawHeartbeatLine(ctx, 38, H - 122, 320, 34);
+    drawHeartbeatLine(ctx, W - 358, H - 122, 320, 34);
+    drawMedicalCross(ctx, 162, 122, 28);
   }
 
+  if (categories.includes('Engineering')) {
+    ctx.strokeStyle = strokeSubtle;
+    ctx.lineWidth = 1.4;
+    drawBlueprintGrid(ctx, W, H, 64);
+
+    ctx.strokeStyle = strokePrimary;
+    ctx.lineWidth = 3;
+    drawGear(ctx, W - 112, 118, 66, 10);
+    drawGear(ctx, W - 184, 190, 38, 8);
+    drawDraftingCompass(ctx, 104, H - 178, 112, 0.2);
+    drawCircuitLines(ctx, 28, 190, 1, 1.15);
+    drawCircuitLines(ctx, W - 28, H - 236, -1, 1.15);
+  }
+
+  if (
+    categories.includes('University') ||
+    categories.includes('Agriculture University')
+  ) {
+    ctx.strokeStyle = strokePrimary;
+    ctx.lineWidth = 3;
+    drawGraduationCap(ctx, W - 116, 112, 86, 0.14);
+    drawOpenBook(ctx, 118, H - 168, 112, 72, -0.14);
+    drawFountainPen(ctx, W - 108, H - 174, 86, -0.62);
+
+    ctx.strokeStyle = strokeSubtle;
+    ctx.lineWidth = 2.5;
+    drawLaurelBranch(ctx, 96, 224, 70, 1);
+    drawLaurelBranch(ctx, W - 96, 224, 70, -1);
+    drawOpenBook(ctx, W - 122, 250, 68, 44, 0.12);
+    drawGraduationCap(ctx, 104, 116, 58, -0.12);
+  }
+
+  ctx.restore();
+}
+
+export function drawCategoryIconRow(
+  ctx: CanvasRenderingContext2D,
+  categories: StoryCategory[],
+  centerX: number,
+  centerY: number,
+  strokePrimary: string,
+  strokeSecondary: string
+) {
+  const iconCategories: ('Medical' | 'Engineering' | 'University')[] = [];
+  for (const category of categories) {
+    const iconCategory =
+      category === 'Agriculture University' ? 'University' : category;
+    if (
+      (iconCategory === 'Medical' ||
+        iconCategory === 'Engineering' ||
+        iconCategory === 'University') &&
+      !iconCategories.includes(iconCategory)
+    ) {
+      iconCategories.push(iconCategory);
+    }
+  }
+  const iconSize = 42;
+  const gap = 60;
+  const startX = centerX - ((iconCategories.length - 1) * gap) / 2;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.6;
+  iconCategories.forEach((category, index) => {
+    const cx = startX + index * gap;
+    ctx.strokeStyle = index % 2 === 0 ? strokePrimary : strokeSecondary;
+    if (category === 'Medical') {
+      drawMedicalCross(ctx, cx, centerY, iconSize);
+    } else if (category === 'Engineering') {
+      drawGear(ctx, cx, centerY, iconSize / 2, 8);
+    } else {
+      drawGraduationCap(ctx, cx, centerY, iconSize, 0);
+    }
+  });
   ctx.restore();
 }
 
@@ -510,22 +534,22 @@ export function drawCategoryEmblemBadge(
   cx: number,
   cy: number,
   radius: number,
-  isLight: boolean
+  colors: { fill: string; stroke: string; icon: string }
 ) {
   ctx.save();
 
   // Outer medallion
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = isLight ? '#4A2C82' : '#1E0D3D';
+  ctx.fillStyle = colors.fill;
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, radius * 0.1);
-  ctx.strokeStyle = isLight ? '#FFFFFF' : '#D3BCFF';
+  ctx.strokeStyle = colors.stroke;
   ctx.stroke();
 
   // Inner icon
-  ctx.strokeStyle = isLight ? '#FFFFFF' : '#E9DDFF';
-  ctx.fillStyle = isLight ? '#FFFFFF' : '#E9DDFF';
+  ctx.strokeStyle = colors.icon;
+  ctx.fillStyle = colors.icon;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(1.4, radius * 0.095);

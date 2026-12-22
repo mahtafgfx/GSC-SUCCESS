@@ -5,6 +5,7 @@ import { getCopy } from '../../data/i18n';
 import { fetchSiteSettings } from '../../lib/firestore';
 import { canvasToBlob, downloadBlob, renderIndividualCard } from '../../lib/posterRenderer';
 import type { PosterSize, PosterTemplate, Story } from '../../types';
+import { ThemeSwatches } from './ThemeSwatches';
 
 export function IndividualCardModal({
   story,
@@ -19,7 +20,7 @@ export function IndividualCardModal({
   const t = getCopy(lang);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState<PosterSize>('portrait');
-  const [template, setTemplate] = useState<PosterTemplate>('purple-night');
+  const [template, setTemplate] = useState<PosterTemplate>('clean-light');
   const [siteDomain, setSiteDomain] = useState<string>('');
   const [rendering, setRendering] = useState(false);
 
@@ -146,28 +147,7 @@ export function IndividualCardModal({
 
             <div>
               <p className="text-xs font-medium text-[#C6B6E8] mb-2">{t.poster.style}</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {(
-                  [
-                    { id: 'purple-night', label: 'Purple Night' },
-                    { id: 'clean-light', label: 'Clean Light' },
-                    { id: 'gold-celebration', label: 'Gold Celebration' },
-                  ] as { id: PosterTemplate; label: string }[]
-                ).map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => setTemplate(tpl.id)}
-                    className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors border ${
-                      template === tpl.id
-                        ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
-                        : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
-                    }`}
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
-              </div>
+              <ThemeSwatches value={template} onChange={setTemplate} />
             </div>
 
             <div className="flex flex-col gap-2.5 pt-2">

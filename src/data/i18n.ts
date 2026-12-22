@@ -12,7 +12,6 @@ export const copy = {
       stats: 'Statistics',
       about: 'About',
       submit: 'Share your success story',
-      admin: 'Admin',
       report: 'Report',
     },
     common: {
@@ -87,7 +86,6 @@ export const copy = {
       explore: 'Explore',
       community: 'Community',
       reportMistake: 'Report a mistake or request removal',
-      adminPortal: 'Admin portal',
       creditPrefix: 'Credit:',
       rights: 'Government Science College Success Stories.',
     },
@@ -161,7 +159,6 @@ export const copy = {
       stats: 'পরিসংখ্যান',
       about: 'আমাদের সম্পর্কে',
       submit: 'গল্প শেয়ার করুন',
-      admin: 'অ্যাডমিন',
       report: 'রিপোর্ট',
     },
     common: {
@@ -236,7 +233,6 @@ export const copy = {
       explore: 'অন্বেষণ',
       community: 'কমিউনিটি',
       reportMistake: 'ভুল সংশোধন বা গল্প সরানোর অনুরোধ',
-      adminPortal: 'অ্যাডমিন প্যানেল',
       creditPrefix: 'ক্রেডিট:',
       rights: 'সরকারি বিজ্ঞান কলেজ সাফল্যগাথা।',
     },

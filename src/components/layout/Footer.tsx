@@ -106,11 +106,6 @@ export function Footer() {
                   {t.footer.reportMistake}
                 </Link>
               </li>
-              <li>
-                <Link to="/admin" className="hover:text-[#D3BCFF] transition-colors">
-                  {t.footer.adminPortal}
-                </Link>
-              </li>
             </ul>
           </div>
         </div>

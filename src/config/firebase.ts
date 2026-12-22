@@ -28,9 +28,6 @@ if (typeof window !== 'undefined' && appCheckKey.trim().length > 10) {
   }
 }
 
-export const ADMIN_EMAIL =
-  (import.meta.env.VITE_ADMIN_EMAIL as string | undefined) || 'info.mahtabmurad@gmail.com';
-
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

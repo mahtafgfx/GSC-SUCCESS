@@ -82,7 +82,7 @@ export function getExamUnitLabel(story: Pick<Story, 'category' | 'institution' |
 export function getExamUnitBucket(story: Pick<Story, 'category' | 'institution' | 'unit'>): string {
   const unitKey = (story.unit || 'GENERAL').trim().toUpperCase();
   if (story.category === 'Medical') {
-    return unitKey.includes('BDS') ? 'MEDICAL:BDS' : 'MEDICAL:MBBS';
+    return 'MEDICAL';
   }
   if (story.category === 'Engineering') {
     const engUni = matchEngineeringUniversity(story.institution);

@@ -91,5 +91,13 @@ export interface ReportItem {
 }
 
 export type PosterSize = 'square' | 'portrait';
-export type PosterTemplate = 'purple-night' | 'clean-light' | 'gold-celebration';
+export type PosterTemplate =
+  | 'purple-night'
+  | 'clean-light'
+  | 'gold-celebration'
+  | 'royal-navy-gold'
+  | 'emerald-luxe'
+  | 'rose-gold'
+  | 'midnight-silver'
+  | 'ocean-teal';
 export type PosterPerPage = 'auto' | 1 | 4 | 6 | 9 | 12 | 16;

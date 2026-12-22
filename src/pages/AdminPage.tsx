@@ -40,7 +40,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ADMIN_EMAIL, auth } from '../config/firebase';
+import { auth } from '../config/firebase';
 import { useApp } from '../context/AppContext';
 import { DEFAULT_SETTINGS, FIXED_COLLEGE } from '../data/catalogs';
 import { exportSubmissionsCsv, exportSubmissionsExcel } from '../lib/exportData';
@@ -93,7 +93,7 @@ export function AdminPage() {
   const { user, authReady, isAdmin, adminChecking, notify } = useApp();
 
   // Auth form state
-  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authMsg, setAuthMsg] = useState('');
@@ -349,7 +349,7 @@ export function AdminPage() {
             <p className="text-xs font-medium text-[#B794F6]">Protected route</p>
             <h1 className="mt-1 text-2xl font-bold text-[#F5F0FF]">Admin Sign In</h1>
             <p className="mt-2 text-xs leading-relaxed text-[#C6B6E8]">
-              Only verified admin accounts ({ADMIN_EMAIL}) can review submissions, manage featured students, or view private contact details.
+              Verified administrator accounts can review submissions, manage featured students, or view private contact details.
             </p>
           </div>
 
@@ -378,7 +378,7 @@ export function AdminPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
-                autoComplete="email"
+                autoComplete="username"
               />
             </label>
             <label className="block">

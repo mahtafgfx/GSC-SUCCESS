@@ -20,6 +20,7 @@ import type {
   StoryCategory,
 } from '../types';
 import { GlassCard } from '../components/ui/Primitives';
+import { ThemeSwatches } from '../components/poster/ThemeSwatches';
 
 const CATEGORY_OPTIONS: StoryCategory[] = [
   'Medical',
@@ -53,15 +54,14 @@ export function PosterPage() {
     'Engineering',
   ]);
   const [size, setSize] = useState<PosterSize>('square');
-  const [template, setTemplate] = useState<PosterTemplate>('purple-night');
+  const [template, setTemplate] = useState<PosterTemplate>('clean-light');
   const [perPage, setPerPage] = useState<PosterPerPage>('auto');
   const [pageIndex, setPageIndex] = useState(0);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState<'none' | 'current' | 'all'>('none');
   const [openSections, setOpenSections] = useState({
     data: true,
-    layout: false,
-    style: false,
+    layout: true,
   });
 
   const toggleSection = (key: keyof typeof openSections) => {
@@ -256,7 +256,7 @@ export function PosterPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-12 items-start">
         {/* Controls (collapsible sections, second on mobile so preview + Download stay right at the top) */}
-        <div className="order-2 lg:order-1 lg:col-span-4 space-y-3">
+        <div className="order-3 space-y-3 lg:order-1 lg:col-start-1 lg:row-start-2 lg:col-span-4">
           {/* Section 1: Year & Categories */}
           <GlassCard className="overflow-hidden rounded-2xl">
             <button
@@ -389,69 +389,10 @@ export function PosterPage() {
             )}
           </GlassCard>
 
-          {/* Section 3: Poster Style */}
-          <GlassCard className="overflow-hidden rounded-2xl">
-            <button
-              type="button"
-              onClick={() => toggleSection('style')}
-              aria-expanded={openSections.style}
-              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm font-semibold text-[#F5F0FF] hover:bg-[#2A1450]/45 transition-colors"
-            >
-              <span>{t.poster.style}</span>
-              <div className="flex items-center gap-2 text-xs font-normal text-[#C6B6E8]">
-                <span className="capitalize">{template.replace('-', ' ')}</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${openSections.style ? 'rotate-180' : ''}`}
-                />
-              </div>
-            </button>
-            {openSections.style && (
-              <div className="border-t border-[#B794F6]/15 px-5 py-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-                  {(
-                    [
-                      { id: 'purple-night', label: 'Purple Night' },
-                      { id: 'clean-light', label: 'Clean Light' },
-                      { id: 'gold-celebration', label: 'Gold Celebration' },
-                    ] as { id: PosterTemplate; label: string }[]
-                  ).map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => setTemplate(tpl.id)}
-                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                        template === tpl.id
-                          ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
-                          : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
-                      }`}
-                    >
-                      {tpl.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </GlassCard>
-
-          <GlassCard className="p-4 space-y-2.5 rounded-2xl">
-            <p className="text-xs text-[#9884BF] tabular-nums">
-              {matchingStories.length} students · {pages.length} page(s) ·{' '}
-              {size === 'portrait' ? '2160×2700' : '2160×2160'} PNG (2×)
-            </p>
-            <button
-              type="button"
-              disabled={pages.length === 0 || exporting !== 'none'}
-              onClick={handleDownloadAll}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#B794F6]/30 bg-[#1A0B33] px-4 py-2.5 text-sm font-medium text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors"
-            >
-              <Download className="h-4 w-4" />
-              <span>{exporting === 'all' ? 'Generating all...' : 'Download all pages'}</span>
-            </button>
-          </GlassCard>
         </div>
 
-        {/* Live Canvas Preview + Easy-to-reach Download & Share bar (first on mobile) */}
-        <div className="order-1 lg:order-2 lg:col-span-8 flex flex-col items-center gap-4 min-w-0">
+        {/* Live Canvas Preview */}
+        <div className="order-1 flex min-w-0 flex-col items-center gap-4 lg:order-2 lg:col-start-5 lg:row-start-1 lg:row-span-3 lg:col-span-8">
           {loading ? (
             <div className="h-[360px] sm:h-[500px] w-full max-w-[560px] rounded-2xl skeleton-purple" />
           ) : pages.length === 0 ? (
@@ -471,32 +412,6 @@ export function PosterPage() {
                     Rendering preview...
                   </div>
                 )}
-              </div>
-
-              {/* Primary Download + Share buttons right below the preview */}
-              <div className="flex w-full max-w-[560px] items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={pages.length === 0 || exporting !== 'none' || rendering}
-                  onClick={handleDownloadCurrent}
-                  className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-4 py-2.5 text-sm font-bold text-[#14062B] shadow-[0_0_24px_-6px_rgba(183,148,246,0.72)] hover:from-[#DFCEFF] hover:to-[#A47BF0] disabled:opacity-50 transition-colors whitespace-nowrap"
-                >
-                  <Download className="h-4 w-4 shrink-0" />
-                  <span>
-                    {exporting === 'current'
-                      ? 'Generating...'
-                      : `Download${pages.length > 1 ? ` p.${safePageIndex + 1}` : ''}`}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={pages.length === 0}
-                  onClick={handleShare}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#D3BCFF]/35 bg-[#1D0C3D]/90 px-4 py-2.5 text-sm font-semibold text-[#F5F0FF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors whitespace-nowrap"
-                >
-                  <Share2 className="h-4 w-4 shrink-0" />
-                  <span>{t.poster.sharePoster}</span>
-                </button>
               </div>
 
               {pages.length > 1 && (
@@ -526,6 +441,53 @@ export function PosterPage() {
               )}
             </>
           )}
+        </div>
+
+        <GlassCard className="order-2 min-w-0 p-4 lg:order-1 lg:col-start-1 lg:row-start-1 lg:col-span-4">
+          <p className="mb-2 text-xs font-medium text-[#C6B6E8]">{t.poster.style}</p>
+          <ThemeSwatches value={template} onChange={setTemplate} />
+        </GlassCard>
+
+        <div className="order-4 flex min-w-0 flex-col gap-3 lg:order-3 lg:col-start-1 lg:row-start-3 lg:col-span-4">
+          <div className="flex w-full items-center justify-center gap-2.5">
+            <button
+              type="button"
+              disabled={pages.length === 0 || exporting !== 'none' || rendering}
+              onClick={handleDownloadCurrent}
+              className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-4 py-2.5 text-sm font-bold text-[#14062B] shadow-[0_0_24px_-6px_rgba(183,148,246,0.72)] hover:from-[#DFCEFF] hover:to-[#A47BF0] disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              <span>
+                {exporting === 'current'
+                  ? 'Generating...'
+                  : `Download${pages.length > 1 ? ` p.${safePageIndex + 1}` : ''}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={pages.length === 0}
+              onClick={handleShare}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#D3BCFF]/35 bg-[#1D0C3D]/90 px-4 py-2.5 text-sm font-semibold text-[#F5F0FF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Share2 className="h-4 w-4 shrink-0" />
+              <span>{t.poster.sharePoster}</span>
+            </button>
+          </div>
+          <GlassCard className="p-4 space-y-2.5 rounded-2xl">
+            <p className="text-xs text-[#9884BF] tabular-nums">
+              {matchingStories.length} students · {pages.length} page(s) ·{' '}
+              {size === 'portrait' ? '2160×2700' : '2160×2160'} PNG (2×)
+            </p>
+            <button
+              type="button"
+              disabled={pages.length === 0 || exporting !== 'none'}
+              onClick={handleDownloadAll}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#B794F6]/30 bg-[#1A0B33] px-4 py-2.5 text-sm font-medium text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span>{exporting === 'all' ? 'Generating all...' : 'Download all pages'}</span>
+            </button>
+          </GlassCard>
         </div>
       </div>
     </div>
