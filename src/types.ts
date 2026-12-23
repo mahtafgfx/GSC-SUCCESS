@@ -22,6 +22,7 @@ export interface Story {
   story: string;
   advice?: string;
   facebookUrl?: string;
+  publicEmail?: string;
   submittedByName?: string;
   selfSubmitted?: boolean;
   consent: boolean;
@@ -48,6 +49,7 @@ export interface Submission {
   story: string;
   advice?: string;
   facebookUrl?: string;
+  publicEmail?: string;
   phone: string;
   email: string;
   proofUrl?: string;
@@ -87,6 +89,15 @@ export interface ReportItem {
   type: ReportType;
   message: string;
   status: ReportStatus;
+  createdAt: Timestamp | null;
+}
+
+export interface StoryComment {
+  id: string;
+  uid: string;
+  name: string;
+  batch: string;
+  text: string;
   createdAt: Timestamp | null;
 }
 

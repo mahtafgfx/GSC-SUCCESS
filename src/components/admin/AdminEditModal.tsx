@@ -51,6 +51,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
   const [story, setStory] = useState(submission.story);
   const [advice, setAdvice] = useState(submission.advice || '');
   const [facebookUrl, setFacebookUrl] = useState(submission.facebookUrl || '');
+  const [publicEmail, setPublicEmail] = useState(submission.publicEmail || '');
   const [submittedByName, setSubmittedByName] = useState(submission.submittedByName || '');
   const [selfSubmitted, setSelfSubmitted] = useState(Boolean(submission.selfSubmitted));
   const [proofVerified, setProofVerified] = useState(
@@ -122,6 +123,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
     story: story.trim(),
     advice: advice.trim(),
     facebookUrl: facebookUrl.trim(),
+    publicEmail: publicEmail.trim().toLowerCase(),
     submittedByName: selfSubmitted ? '' : submittedByName.trim(),
     selfSubmitted,
   });
@@ -480,6 +482,16 @@ export function AdminEditModal(props: AdminEditModalProps) {
             <input
               value={facebookUrl}
               onChange={(e) => setFacebookUrl(e.target.value)}
+              className="cosmic-input mt-1 min-h-[44px] py-2 text-base sm:text-sm"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-xs text-[#C6B6E8]">Public email (optional)</span>
+            <input
+              type="email"
+              value={publicEmail}
+              onChange={(e) => setPublicEmail(e.target.value)}
               className="cosmic-input mt-1 min-h-[44px] py-2 text-base sm:text-sm"
             />
           </label>

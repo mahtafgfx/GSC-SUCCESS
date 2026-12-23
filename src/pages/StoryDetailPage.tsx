@@ -1,13 +1,28 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Image as ImageIcon,
+  MessageCircle,
+  Send,
+  ThumbsUp,
+  Trash2,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getOptimizedImageUrl } from '../config/cloudinary';
 import { CATEGORY_FALLBACK_IMAGE, formatNumber, formatYear } from '../data/catalogs';
 import { getCopy } from '../data/i18n';
-import { fetchStoryById } from '../lib/firestore';
+import {
+  addStoryComment,
+  deleteStoryComment,
+  fetchStoryById,
+  fetchStoryVoteInfo,
+  subscribeStoryComments,
+  upvoteStory,
+} from '../lib/firestore';
 import { updatePageMeta } from '../lib/seo';
-import type { Story } from '../types';
+import type { Story, StoryComment } from '../types';
 import { ShareButtons } from '../components/stories/ShareButtons';
 import { GlassCard, VerifiedBadge } from '../components/ui/Primitives';
 
@@ -17,16 +32,29 @@ const IndividualCardModal = lazy(() =>
 
 export function StoryDetailPage() {
   const { id = '' } = useParams();
-  const { lang } = useApp();
+  const { lang, isAdmin, notify } = useApp();
   const t = getCopy(lang);
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [comments, setComments] = useState<StoryComment[]>([]);
+  const [voteCount, setVoteCount] = useState(0);
+  const [hasVoted, setHasVoted] = useState(false);
+  const [voting, setVoting] = useState(false);
+  const [commentName, setCommentName] = useState('');
+  const [commentBatch, setCommentBatch] = useState('');
+  const [commentText, setCommentText] = useState('');
+  const [commenting, setCommenting] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setStory(null);
+    setComments([]);
+    setVoteCount(0);
+    setHasVoted(false);
     fetchStoryById(id)
       .then((data) => {
         if (!active) return;
@@ -48,6 +76,81 @@ export function StoryDetailPage() {
       active = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    if (!story || story.id !== id) return;
+    let active = true;
+    const unsubscribe = subscribeStoryComments(
+      id,
+      setComments,
+      () => notify('Could not load comments. Please try again later.', 'error')
+    );
+    fetchStoryVoteInfo(id)
+      .then(({ count, voted }) => {
+        if (!active) return;
+        setVoteCount(count);
+        setHasVoted(voted);
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load story votes:', error);
+        if (active) notify('Could not load story votes. Please try again later.', 'error');
+      });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [id, story, notify]);
+
+  const handleUpvote = async () => {
+    if (voting || hasVoted) return;
+    setVoting(true);
+    try {
+      const created = await upvoteStory(id);
+      if (created) {
+        setHasVoted(true);
+        setVoteCount((count) => count + 1);
+      } else {
+        setHasVoted(true);
+        notify('You have already upvoted this story.', 'info');
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not upvote this story.', 'error');
+    } finally {
+      setVoting(false);
+    }
+  };
+
+  const handleCommentSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (commenting) return;
+    setCommenting(true);
+    try {
+      await addStoryComment(id, {
+        name: commentName,
+        batch: commentBatch,
+        text: commentText,
+      });
+      setCommentText('');
+      notify('Comment added.', 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not add your comment.', 'error');
+    } finally {
+      setCommenting(false);
+    }
+  };
+
+  const handleCommentDelete = async (commentId: string) => {
+    if (!isAdmin || deletingCommentId) return;
+    setDeletingCommentId(commentId);
+    try {
+      await deleteStoryComment(id, commentId);
+      notify('Comment removed.', 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not remove the comment.', 'error');
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -176,6 +279,19 @@ export function StoryDetailPage() {
                   </dd>
                 </div>
               )}
+              {story.publicEmail?.trim() && (
+                <div>
+                  <dt className="text-[#9884BF]">{lang === 'bn' ? 'ইমেইল' : 'Email'}</dt>
+                  <dd className="mt-0.5 font-medium text-[#F5F0FF]">
+                    <a
+                      href={`mailto:${story.publicEmail.trim()}`}
+                      className="break-all hover:text-[#D3BCFF]"
+                    >
+                      {story.publicEmail.trim()}
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
         </div>
@@ -215,6 +331,135 @@ export function StoryDetailPage() {
             <span>{t.poster.singleTitle}</span>
           </button>
         </div>
+      </GlassCard>
+
+      <GlassCard className="p-6 sm:p-8 space-y-6">
+        <section className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <ThumbsUp aria-hidden="true" className="h-5 w-5 text-[#D3BCFF]" />
+            <div>
+              <h2 className="text-lg font-semibold text-[#F5F0FF]">
+                {lang === 'bn' ? 'গল্পটিকে সমর্থন করুন' : 'Support this story'}
+              </h2>
+              <p className="text-xs text-[#9884BF]">
+                {voteCount} {lang === 'bn' ? 'টি আপভোট' : voteCount === 1 ? 'upvote' : 'upvotes'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleUpvote()}
+            disabled={voting || hasVoted}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B794F6] px-5 py-2.5 text-sm font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <ThumbsUp aria-hidden="true" className="h-4 w-4" />
+            {hasVoted
+              ? lang === 'bn' ? 'আপভোট করেছেন' : 'Upvoted'
+              : voting
+                ? lang === 'bn' ? 'দেওয়া হচ্ছে...' : 'Upvoting...'
+                : lang === 'bn' ? 'আপভোট' : 'Upvote'}
+          </button>
+        </section>
+
+        <section className="space-y-4 border-t border-[#B794F6]/15 pt-5">
+          <div className="flex items-center gap-2">
+            <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#D3BCFF]" />
+            <h2 className="text-lg font-semibold text-[#F5F0FF]">
+              {lang === 'bn' ? 'মন্তব্য' : 'Comments'}
+            </h2>
+            <span className="text-xs text-[#9884BF]">({comments.length})</span>
+          </div>
+
+          <form onSubmit={handleCommentSubmit} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs text-[#C6B6E8]">
+                {lang === 'bn' ? 'নাম' : 'Name'}
+                <input
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={commentName}
+                  onChange={(event) => setCommentName(event.target.value)}
+                  className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
+                  autoComplete="name"
+                />
+              </label>
+              <label className="block text-xs text-[#C6B6E8]">
+                {lang === 'bn' ? 'এইচএসসি ব্যাচ' : 'HSC batch'}
+                <input
+                  required
+                  pattern="[0-9]{4}(-[0-9]{2,4})?"
+                  maxLength={12}
+                  placeholder="2024"
+                  value={commentBatch}
+                  onChange={(event) => setCommentBatch(event.target.value)}
+                  className="cosmic-input mt-1 min-h-[44px] text-base tabular-nums sm:text-sm"
+                />
+              </label>
+            </div>
+            <label className="block text-xs text-[#C6B6E8]">
+              {lang === 'bn' ? 'আপনার মন্তব্য' : 'Your comment'}
+              <textarea
+                required
+                maxLength={1000}
+                rows={3}
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                className="cosmic-input mt-1 resize-y text-base sm:text-sm"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={commenting || !commentName.trim() || !commentBatch.trim() || !commentText.trim()}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#B794F6]/30 bg-[#2A1450]/80 px-4 py-2 text-sm font-semibold text-[#F5F0FF] hover:bg-[#3D1D73] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send aria-hidden="true" className="h-4 w-4" />
+              {commenting
+                ? lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Posting...'
+                : lang === 'bn' ? 'মন্তব্য করুন' : 'Post comment'}
+            </button>
+          </form>
+
+          <div className="divide-y divide-[#B794F6]/10">
+            {comments.map((comment) => (
+              <article key={comment.id} className="flex items-start justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#F5F0FF]">
+                    {comment.name}
+                    <span className="ml-2 text-xs font-normal text-[#9884BF]">
+                      HSC {comment.batch}
+                    </span>
+                  </p>
+                  <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-[#D7CBEF]">
+                    {comment.text}
+                  </p>
+                  {comment.createdAt && (
+                    <time className="mt-1 block text-[11px] text-[#9884BF]">
+                      {comment.createdAt.toDate().toLocaleDateString()}
+                    </time>
+                  )}
+                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    aria-label="Remove comment"
+                    title="Remove comment"
+                    disabled={deletingCommentId === comment.id}
+                    onClick={() => void handleCommentDelete(comment.id)}
+                    className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                  >
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
+              </article>
+            ))}
+            {!comments.length && (
+              <p className="py-4 text-sm text-[#9884BF]">
+                {lang === 'bn' ? 'এখনো কোনো মন্তব্য নেই।' : 'No comments yet.'}
+              </p>
+            )}
+          </div>
+        </section>
       </GlassCard>
 
       {/* Share & Report */}

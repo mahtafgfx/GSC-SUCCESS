@@ -65,6 +65,7 @@ export function SubmitPage() {
       story: '',
       advice: '',
       facebookUrl: '',
+      publicEmail: '',
       phone: '',
       email: '',
       submittedByName: '',
@@ -191,6 +192,7 @@ export function SubmitPage() {
         story: '',
         advice: '',
         facebookUrl: '',
+        publicEmail: '',
         phone: '',
         email: '',
         submittedByName: '',
@@ -360,6 +362,28 @@ export function SubmitPage() {
               {lang === 'bn'
                 ? 'অনুমোদিত হলে এই লিংকটি আপনার গল্পের পাশে শিক্ষার্থীর ফেসবুক প্রোফাইল হিসেবে দেখানো হবে।'
                 : "If approved, this link appears on your story as the student's Facebook profile."}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="publicEmail" className="mb-1.5 block text-xs font-medium text-[#C6B6E8]">
+              {t.submit.fields.publicEmail}
+            </label>
+            <input
+              id="publicEmail"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              className="cosmic-input"
+              {...register('publicEmail')}
+            />
+            {errors.publicEmail && (
+              <p className="mt-1 text-xs text-rose-300">{errors.publicEmail.message}</p>
+            )}
+            <p className="mt-1 text-xs text-[#9884BF]">
+              {lang === 'bn'
+                ? 'এই ইমেইলটি আপনার প্রকাশিত গল্পে দেখানো হবে।'
+                : 'This address will be displayed publicly on your published story.'}
             </p>
           </div>
 

@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   increment,
@@ -18,7 +19,8 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../config/firebase';
+import { signInAnonymously } from 'firebase/auth';
+import { auth, db, handleFirestoreError, OperationType } from '../config/firebase';
 import {
   DEFAULT_SETTINGS,
   FIXED_COLLEGE,
@@ -30,6 +32,7 @@ import type {
   ReportStatus,
   SiteSettings,
   Story,
+  StoryComment,
   Submission,
   SubmissionStatus,
   VisitDay,
@@ -95,6 +98,96 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
   }
 }
 
+async function ensurePublicUser(): Promise<string> {
+  if (auth.currentUser) return auth.currentUser.uid;
+  const credential = await signInAnonymously(auth);
+  return credential.user.uid;
+}
+
+export async function fetchStoryVoteInfo(
+  storyId: string
+): Promise<{ count: number; voted: boolean }> {
+  const path = `stories/${storyId}/votes`;
+  try {
+    const uid = await ensurePublicUser();
+    const votesRef = collection(db, 'stories', storyId, 'votes');
+    const [countSnapshot, voteSnapshot] = await Promise.all([
+      getCountFromServer(votesRef),
+      getDoc(doc(votesRef, uid)),
+    ]);
+    return { count: countSnapshot.data().count, voted: voteSnapshot.exists() };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function upvoteStory(storyId: string): Promise<boolean> {
+  const path = `stories/${storyId}/votes`;
+  try {
+    const uid = await ensurePublicUser();
+    const voteRef = doc(db, 'stories', storyId, 'votes', uid);
+    return await runTransaction(db, async (transaction) => {
+      const vote = await transaction.get(voteRef);
+      if (vote.exists()) return false;
+      transaction.set(voteRef, { createdAt: serverTimestamp() });
+      return true;
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export function subscribeStoryComments(
+  storyId: string,
+  onComments: (comments: StoryComment[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const path = `stories/${storyId}/comments`;
+  return onSnapshot(
+    query(collection(db, 'stories', storyId, 'comments'), orderBy('createdAt', 'desc'), limit(100)),
+    (snapshot) => {
+      onComments(
+        snapshot.docs.map((comment) => ({
+          id: comment.id,
+          ...(comment.data() as Omit<StoryComment, 'id'>),
+        }))
+      );
+    },
+    (error) => {
+      console.error(`Firestore listener error at ${path}:`, error);
+      onError(error);
+    }
+  );
+}
+
+export async function addStoryComment(
+  storyId: string,
+  values: Pick<StoryComment, 'name' | 'batch' | 'text'>
+): Promise<void> {
+  const path = `stories/${storyId}/comments`;
+  try {
+    const uid = await ensurePublicUser();
+    await addDoc(collection(db, 'stories', storyId, 'comments'), {
+      uid,
+      name: values.name.trim(),
+      batch: values.batch.trim(),
+      text: values.text.trim(),
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteStoryComment(storyId: string, commentId: string): Promise<void> {
+  const path = `stories/${storyId}/comments/${commentId}`;
+  try {
+    await deleteDoc(doc(db, 'stories', storyId, 'comments', commentId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Public Writes
 // ---------------------------------------------------------------------------
@@ -120,6 +213,7 @@ export async function createSubmission(
       story: (values.story || '').trim(),
       advice: (values.advice || '').trim(),
       facebookUrl: (values.facebookUrl || '').trim(),
+      publicEmail: (values.publicEmail || '').trim().toLowerCase(),
       phone: (values.phone || '').trim(),
       email: (values.email || '').trim().toLowerCase(),
       proofUrl: proofUrl || '',
@@ -312,6 +406,7 @@ export async function approveSubmission(
       story: (merged.story || '').trim(),
       advice: (merged.advice || '').trim(),
       facebookUrl: (merged.facebookUrl || '').trim(),
+      publicEmail: (merged.publicEmail || '').trim().toLowerCase(),
       submittedByName: merged.selfSubmitted ? '' : (merged.submittedByName || '').trim(),
       selfSubmitted: Boolean(merged.selfSubmitted),
       consent: Boolean(merged.consent),
@@ -361,6 +456,7 @@ function buildSubmissionEditableFields(sub: Submission) {
     story: (sub.story || '').trim(),
     advice: (sub.advice || '').trim(),
     facebookUrl: (sub.facebookUrl || '').trim(),
+    publicEmail: (sub.publicEmail || '').trim().toLowerCase(),
     phone: (sub.phone || '').trim(),
     email: (sub.email || '').trim(),
     proofUrl: sub.proofUrl || '',
@@ -441,7 +537,7 @@ export async function permanentlyDeleteSubmission(sub: Submission): Promise<void
 
 export async function updateStoryFields(
   storyId: string,
-  updates: Partial<Pick<Story, 'featuredPin' | 'featuredHidden' | 'verified' | 'nameEn' | 'nameBn' | 'college' | 'institution' | 'unit' | 'subject' | 'meritPosition' | 'admissionYear' | 'category' | 'story' | 'advice' | 'photoUrl' | 'submittedByName' | 'selfSubmitted'>>
+  updates: Partial<Pick<Story, 'featuredPin' | 'featuredHidden' | 'verified' | 'nameEn' | 'nameBn' | 'college' | 'institution' | 'unit' | 'subject' | 'meritPosition' | 'admissionYear' | 'category' | 'story' | 'advice' | 'photoUrl' | 'publicEmail' | 'submittedByName' | 'selfSubmitted'>>
 ): Promise<void> {
   const path = `stories/${storyId}`;
   try {

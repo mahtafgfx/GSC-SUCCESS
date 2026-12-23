@@ -49,6 +49,16 @@ export const submissionSchema = z.object({
   story: z.string().trim().max(6000, 'Story must be 6000 characters or fewer').optional().default(''),
   advice: z.string().trim().max(2500, 'Advice must be 2500 characters or fewer').optional().default(''),
   facebookUrl: optionalHttpsUrl.optional().default(''),
+  publicEmail: z
+    .string()
+    .trim()
+    .max(160, 'Email is too long')
+    .refine(
+      (val) => val === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val),
+      'Please enter a valid email address'
+    )
+    .optional()
+    .default(''),
   phone: z.string().trim().max(30, 'Phone number is too long').optional().default(''),
   email: z
     .string()

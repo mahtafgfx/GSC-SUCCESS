@@ -2,11 +2,12 @@
 
 ## Core Invariants
 1. **Default Deny**: Every unmatched path is denied (`match /{document=**} { allow read, write: if false; }`).
-2. **PII Isolation**: Private contact fields (`phone`, `email`, `proofUrl`) exist strictly inside `/submissions/{id}`, which is unreadable by the public and non-admin users. `/stories/{id}` enforces `hasOnly(...)` excluding all PII keys.
+2. **PII Isolation**: Private contact fields (`phone`, private `email`, `proofUrl`) exist strictly inside `/submissions/{id}`, which is unreadable by the public and non-admin users. The separately consented `publicEmail` may be published on `/stories/{id}`.
 3. **Submission Integrity**: Public users can only create `/submissions/{id}` documents with `status == 'pending'`, `consent == true`, `submittedAt == request.time`, no `proofVerified: true`, and no `rejectionNote` or `storyId`.
 4. **Admin Gate**: Admin operations require a signed-in, verified account with a matching document in `/admins/{uid}`.
 5. **Visit Counter Safety**: `/visits/{YYYY-MM-DD}` can only be created by the public with `count == 1` and `updatedAt == request.time`, or updated with `incoming.count == existing.count + 1` and `affectedKeys().hasOnly(['count', 'updatedAt'])`.
 6. **Field Bounds & IDs**: Every document ID is checked by `isValidId()` / `isValidDateId()`, every string has explicit `.size()` bounds, URLs must begin with `https://`, and list fields are capped in size.
+7. **Story interactions**: Authenticated users may create one immutable vote document at `/stories/{storyId}/votes/{uid}` per Firebase UID. Public comments are bounded and immutable after creation; only admins may delete comments. Firebase anonymous authentication must be enabled for the public vote/comment UI.
 
 ## Red Team Test Cases ("Dirty Dozen")
 1. Public `GET /submissions/{id}` → `PERMISSION_DENIED`
