@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ChevronDown,
   ExternalLink,
+  Facebook,
   Image as ImageIcon,
   MessageCircle,
   Send,
@@ -294,6 +295,23 @@ export function StoryDetailPage() {
                   </dd>
                 </div>
               )}
+              {story.facebookUrl && (
+                <div className="col-span-2">
+                  <dt className="text-[#9884BF]">{t.common.studentFacebookProfile}</dt>
+                  <dd className="mt-1.5">
+                    <a
+                      href={story.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#1877F2]/35 bg-[#1877F2]/[0.08] px-3 py-2 text-sm font-semibold text-[#D3BCFF] transition-colors hover:border-[#1877F2]/60 hover:bg-[#1877F2]/[0.14] hover:text-white"
+                    >
+                      <Facebook aria-hidden="true" className="h-4 w-4 text-[#4D9BFF]" />
+                      <span>{t.common.viewFacebookProfile}</span>
+                      <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
         </div>
@@ -505,25 +523,6 @@ export function StoryDetailPage() {
             />
           </section>
 
-          {story.facebookUrl && (
-            <section
-              aria-labelledby="student-facebook-heading"
-              className="rounded-2xl border border-[#1877F2]/30 bg-[#1877F2]/[0.07] p-4 md:min-w-56"
-            >
-              <h2 id="student-facebook-heading" className="text-xs font-medium text-[#C6B6E8]">
-                {t.common.studentFacebookProfile}
-              </h2>
-              <a
-                href={story.facebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#D3BCFF] hover:text-white transition-colors"
-              >
-                <span>{t.common.viewFacebookProfile}</span>
-                <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              </a>
-            </section>
-          )}
         </div>
 
         <div className="mt-5 border-t border-[#B794F6]/15 pt-4 text-right">
