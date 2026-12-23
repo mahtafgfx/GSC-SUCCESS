@@ -1321,11 +1321,31 @@ export async function renderIndividualCard(
   ctx.fillStyle = palette.divider;
   ctx.fillRect(pad, fy, W - pad * 2, 1.5);
 
+  const websiteHost = getWebsiteHost(options.siteDomain);
+  const footerCenterY = fy + footerHeight / 2 - 4;
+  ctx.font = '700 20px "Inter", sans-serif';
+  const websiteBadgeWidth = Math.min(
+    ctx.measureText(websiteHost).width + 32,
+    W - pad * 2 - 220
+  );
+  const websiteBadgeHeight = 38;
+  ctx.save();
+  roundRect(
+    ctx,
+    pad,
+    footerCenterY - websiteBadgeHeight / 2,
+    websiteBadgeWidth,
+    websiteBadgeHeight,
+    websiteBadgeHeight / 2
+  );
+  ctx.fillStyle = palette.goldAccent;
+  ctx.fill();
+
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = palette.textMuted;
-  ctx.font = '500 16px "Inter", sans-serif';
-  ctx.fillText(getWebsiteHost(options.siteDomain), pad, fy + footerHeight / 2 - 4);
+  ctx.fillStyle = palette.bgStops[0];
+  ctx.fillText(websiteHost, pad + 16, footerCenterY, websiteBadgeWidth - 32);
+  ctx.restore();
 
   ctx.textAlign = 'right';
   ctx.fillStyle = palette.textSecondary;
