@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ChevronDown,
   ExternalLink,
   Image as ImageIcon,
   MessageCircle,
@@ -39,6 +40,7 @@ export function StoryDetailPage() {
   const [imgFailed, setImgFailed] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const [comments, setComments] = useState<StoryComment[]>([]);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [voteCount, setVoteCount] = useState(0);
   const [hasVoted, setHasVoted] = useState(false);
   const [voting, setVoting] = useState(false);
@@ -362,102 +364,120 @@ export function StoryDetailPage() {
         </section>
 
         <section className="space-y-4 border-t border-[#B794F6]/15 pt-5">
-          <div className="flex items-center gap-2">
-            <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#D3BCFF]" />
-            <h2 className="text-lg font-semibold text-[#F5F0FF]">
-              {lang === 'bn' ? 'মন্তব্য' : 'Comments'}
-            </h2>
-            <span className="text-xs text-[#9884BF]">({comments.length})</span>
-          </div>
+          <button
+            type="button"
+            aria-expanded={commentsOpen}
+            aria-controls="story-comments-panel"
+            onClick={() => setCommentsOpen((open) => !open)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
+          >
+            <span className="flex items-center gap-2">
+              <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#D3BCFF]" />
+              <span className="text-lg font-semibold text-[#F5F0FF]">
+                {lang === 'bn' ? 'মন্তব্য' : 'Comments'}
+              </span>
+              <span className="text-xs text-[#9884BF]">({comments.length})</span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`h-4 w-4 shrink-0 text-[#C6B6E8] transition-transform ${commentsOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
 
-          <form onSubmit={handleCommentSubmit} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div
+            id="story-comments-panel"
+            hidden={!commentsOpen}
+            className="space-y-4"
+          >
+            <form onSubmit={handleCommentSubmit} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs text-[#C6B6E8]">
+                  {lang === 'bn' ? 'নাম' : 'Name'}
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={commentName}
+                    onChange={(event) => setCommentName(event.target.value)}
+                    className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
+                    autoComplete="name"
+                  />
+                </label>
+                <label className="block text-xs text-[#C6B6E8]">
+                  {lang === 'bn' ? 'এইচএসসি ব্যাচ' : 'HSC batch'}
+                  <input
+                    required
+                    pattern="[0-9]{4}(-[0-9]{2,4})?"
+                    maxLength={12}
+                    placeholder="2024"
+                    value={commentBatch}
+                    onChange={(event) => setCommentBatch(event.target.value)}
+                    className="cosmic-input mt-1 min-h-[44px] text-base tabular-nums sm:text-sm"
+                  />
+                </label>
+              </div>
               <label className="block text-xs text-[#C6B6E8]">
-                {lang === 'bn' ? 'নাম' : 'Name'}
-                <input
+                {lang === 'bn' ? 'আপনার মন্তব্য' : 'Your comment'}
+                <textarea
                   required
-                  minLength={2}
-                  maxLength={80}
-                  value={commentName}
-                  onChange={(event) => setCommentName(event.target.value)}
-                  className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
-                  autoComplete="name"
+                  maxLength={1000}
+                  rows={3}
+                  value={commentText}
+                  onChange={(event) => setCommentText(event.target.value)}
+                  className="cosmic-input mt-1 resize-y text-base sm:text-sm"
                 />
               </label>
-              <label className="block text-xs text-[#C6B6E8]">
-                {lang === 'bn' ? 'এইচএসসি ব্যাচ' : 'HSC batch'}
-                <input
-                  required
-                  pattern="[0-9]{4}(-[0-9]{2,4})?"
-                  maxLength={12}
-                  placeholder="2024"
-                  value={commentBatch}
-                  onChange={(event) => setCommentBatch(event.target.value)}
-                  className="cosmic-input mt-1 min-h-[44px] text-base tabular-nums sm:text-sm"
-                />
-              </label>
-            </div>
-            <label className="block text-xs text-[#C6B6E8]">
-              {lang === 'bn' ? 'আপনার মন্তব্য' : 'Your comment'}
-              <textarea
-                required
-                maxLength={1000}
-                rows={3}
-                value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
-                className="cosmic-input mt-1 resize-y text-base sm:text-sm"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={commenting || !commentName.trim() || !commentBatch.trim() || !commentText.trim()}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#B794F6]/30 bg-[#2A1450]/80 px-4 py-2 text-sm font-semibold text-[#F5F0FF] hover:bg-[#3D1D73] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send aria-hidden="true" className="h-4 w-4" />
-              {commenting
-                ? lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Posting...'
-                : lang === 'bn' ? 'মন্তব্য করুন' : 'Post comment'}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={commenting || !commentName.trim() || !commentBatch.trim() || !commentText.trim()}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#B794F6]/30 bg-[#2A1450]/80 px-4 py-2 text-sm font-semibold text-[#F5F0FF] hover:bg-[#3D1D73] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send aria-hidden="true" className="h-4 w-4" />
+                {commenting
+                  ? lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Posting...'
+                  : lang === 'bn' ? 'মন্তব্য করুন' : 'Post comment'}
+              </button>
+            </form>
 
-          <div className="divide-y divide-[#B794F6]/10">
-            {comments.map((comment) => (
-              <article key={comment.id} className="flex items-start justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#F5F0FF]">
-                    {comment.name}
-                    <span className="ml-2 text-xs font-normal text-[#9884BF]">
-                      HSC {comment.batch}
-                    </span>
-                  </p>
-                  <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-[#D7CBEF]">
-                    {comment.text}
-                  </p>
-                  {comment.createdAt && (
-                    <time className="mt-1 block text-[11px] text-[#9884BF]">
-                      {comment.createdAt.toDate().toLocaleDateString()}
-                    </time>
+            <div className="divide-y divide-[#B794F6]/10">
+              {comments.map((comment) => (
+                <article key={comment.id} className="flex items-start justify-between gap-4 py-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#F5F0FF]">
+                      {comment.name}
+                      <span className="ml-2 text-xs font-normal text-[#9884BF]">
+                        HSC {comment.batch}
+                      </span>
+                    </p>
+                    <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-[#D7CBEF]">
+                      {comment.text}
+                    </p>
+                    {comment.createdAt && (
+                      <time className="mt-1 block text-[11px] text-[#9884BF]">
+                        {comment.createdAt.toDate().toLocaleDateString()}
+                      </time>
+                    )}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      aria-label="Remove comment"
+                      title="Remove comment"
+                      disabled={deletingCommentId === comment.id}
+                      onClick={() => void handleCommentDelete(comment.id)}
+                      className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
+                    >
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                    </button>
                   )}
-                </div>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    aria-label="Remove comment"
-                    title="Remove comment"
-                    disabled={deletingCommentId === comment.id}
-                    onClick={() => void handleCommentDelete(comment.id)}
-                    className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
-                  >
-                    <Trash2 aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                )}
-              </article>
-            ))}
-            {!comments.length && (
-              <p className="py-4 text-sm text-[#9884BF]">
-                {lang === 'bn' ? 'এখনো কোনো মন্তব্য নেই।' : 'No comments yet.'}
-              </p>
-            )}
+                </article>
+              ))}
+              {!comments.length && (
+                <p className="py-4 text-sm text-[#9884BF]">
+                  {lang === 'bn' ? 'এখনো কোনো মন্তব্য নেই।' : 'No comments yet.'}
+                </p>
+              )}
+            </div>
           </div>
         </section>
       </GlassCard>
