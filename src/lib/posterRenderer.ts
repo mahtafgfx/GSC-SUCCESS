@@ -1322,7 +1322,7 @@ export async function renderIndividualCard(
   ctx.fillRect(pad, fy, W - pad * 2, 1.5);
 
   const websiteHost = getWebsiteHost(options.siteDomain);
-  const footerCenterY = fy + footerHeight / 2 - 4;
+  const footerCenterY = fy + (footerHeight - 29) / 2;
   ctx.font = '700 20px "Inter", sans-serif';
   const websiteBadgeWidth = Math.min(
     ctx.measureText(websiteHost).width + 32,
@@ -1338,20 +1338,24 @@ export async function renderIndividualCard(
     websiteBadgeHeight,
     websiteBadgeHeight / 2
   );
-  ctx.fillStyle = palette.goldAccent;
+  ctx.fillStyle = palette.badgeFill;
   ctx.fill();
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = palette.bgStops[0];
+  ctx.fillStyle = palette.badgeText;
   ctx.fillText(websiteHost, pad + 16, footerCenterY, websiteBadgeWidth - 32);
   ctx.restore();
 
+  ctx.textBaseline = 'middle';
   ctx.textAlign = 'right';
   ctx.fillStyle = palette.textSecondary;
   ctx.font = '600 17px "Inter", sans-serif';
-  ctx.fillText('Credit: GSCITC', W - pad - 44, fy + footerHeight / 2 - 4);
-  drawContainImage(ctx, gscitcImg, W - pad - 36, fy + footerHeight / 2 - 22, 36);
+  ctx.fillText('Credit: GSCITC', W - pad - 44, footerCenterY);
+  drawContainImage(ctx, gscitcImg, W - pad - 36, footerCenterY - 18, 36);
   ctx.textAlign = 'left';
 }
 
