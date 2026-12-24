@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
   deleteStoryComment,
   fetchStoryById,
   fetchStoryVoteInfo,
+  recordStoryVisit,
   subscribeStoryComments,
   upvoteStory,
 } from '../lib/firestore';
@@ -50,6 +51,7 @@ export function StoryDetailPage() {
   const [commentText, setCommentText] = useState('');
   const [commenting, setCommenting] = useState(false);
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const recordedVisitForId = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +65,12 @@ export function StoryDetailPage() {
         if (!active) return;
         setStory(data);
         if (data) {
+          if (recordedVisitForId.current !== id) {
+            recordedVisitForId.current = id;
+            void recordStoryVisit(id).catch((error: unknown) => {
+              console.error('Could not record story visit:', error);
+            });
+          }
           updatePageMeta({
             title: `${data.nameEn} — ${data.institution} | Government Science College Success Stories`,
             description:

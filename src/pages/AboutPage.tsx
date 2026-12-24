@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { ASSETS } from '../data/catalogs';
+import {
+  ABOUT_SECTION_IMAGE_URL,
+  ASSETS,
+  DEVELOPER_PROFILE_IMAGE_URL,
+} from '../data/catalogs';
 import { getCopy } from '../data/i18n';
 import { updatePageMeta } from '../lib/seo';
 import { GscitcLogo } from '../components/ui/GscitcLogo';
@@ -42,14 +46,34 @@ export function AboutPage() {
           <div className="md:col-span-6">
             <div className="overflow-hidden rounded-2xl border border-[#B794F6]/20 bg-[#1A0B33] aspect-[4/3]">
               <img
-                src={ASSETS.aboutLibrary}
-                alt={bn ? 'লাইব্রেরিতে পড়াশোনার পরিবেশ' : 'Quiet library study desks under purple light'}
+                src={ABOUT_SECTION_IMAGE_URL}
+                alt={
+                  bn
+                    ? 'সরকারি বিজ্ঞান কলেজের সাফল্যের গল্প'
+                    : 'About Government Science College Success Stories'
+                }
                 className="h-full w-full object-cover"
                 referrerPolicy="no-referrer"
               />
             </div>
           </div>
         </div>
+      </Reveal>
+
+      <Reveal>
+        <GlassCard className="p-6 flex items-center gap-4 sm:p-8">
+          <img
+            src={DEVELOPER_PROFILE_IMAGE_URL}
+            alt="Mahtaf Hossain"
+            className="h-16 w-16 shrink-0 rounded-full border border-[#B794F6]/30 object-cover"
+          />
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-[#B794F6]">
+              {bn ? 'ডেভেলপার' : 'Developer'}
+            </p>
+            <h2 className="text-lg font-bold text-[#F5F0FF]">Mahtaf Hossain</h2>
+          </div>
+        </GlassCard>
       </Reveal>
 
       <Reveal>

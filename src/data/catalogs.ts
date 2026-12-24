@@ -8,6 +8,8 @@ import universityQuadImg from '../assets/images/story_university_quad_1797840978
 export const COLLEGE_LOGO_URL = '/assets/aistudio/College_4bda475a.png';
 export const GSCITC_LOGO_DARK_BG_URL = '/assets/aistudio/Logo-Transparent-Dark-BG2_038fefea.png';
 export const GSCITC_LOGO_LIGHT_BG_URL = '/assets/aistudio/Black_20bc073b.png';
+export const ABOUT_SECTION_IMAGE_URL = '/assets/aistudio/About_Section.webp';
+export const DEVELOPER_PROFILE_IMAGE_URL = '/assets/aistudio/New-Profile.png';
 
 export const ASSETS = {
   heroCampus: heroCampusImg,

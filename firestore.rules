@@ -125,7 +125,7 @@ service cloud.firestore {
           'nameEn', 'nameBn', 'photoUrl', 'hscBatch', 'admissionYear', 'college',
           'category', 'institution', 'unit', 'subject', 'meritPosition', 'story',
           'advice', 'facebookUrl', 'publicEmail', 'submittedByName', 'selfSubmitted', 'consent', 'verified',
-          'featuredPin', 'featuredHidden', 'publishedAt', 'updatedAt'
+          'featuredPin', 'featuredHidden', 'viewCount', 'publishedAt', 'updatedAt'
         ])
         && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 100
         && isOptionalString(data, 'nameBn', 120)
@@ -148,8 +148,23 @@ service cloud.firestore {
         && data.verified is bool
         && data.featuredPin is bool
         && data.featuredHidden is bool
+        && (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0))
         && data.publishedAt is timestamp
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isStoryViewCountUpdate() {
+      return existing().consent == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['viewCount'])
+        && incoming().viewCount is int
+        && (
+          (!('viewCount' in existing()) && incoming().viewCount >= 31 && incoming().viewCount <= 56)
+          || (
+            'viewCount' in existing()
+            && existing().viewCount is int
+            && incoming().viewCount == existing().viewCount + 1
+          )
+        );
     }
 
     function isValidSettings(data) {
@@ -234,10 +249,15 @@ service cloud.firestore {
         && isAdmin()
         && incoming().publishedAt == request.time;
       allow update: if isValidId(storyId)
-        && isValidStory(incoming())
-        && incoming().college == 'Government Science College'
-        && isAdmin()
-        && incoming().publishedAt == existing().publishedAt;
+        && (
+          (
+            isValidStory(incoming())
+            && incoming().college == 'Government Science College'
+            && isAdmin()
+            && incoming().publishedAt == existing().publishedAt
+          )
+          || isStoryViewCountUpdate()
+        );
       allow delete: if isValidId(storyId) && isAdmin();
 
       match /votes/{voterId} {

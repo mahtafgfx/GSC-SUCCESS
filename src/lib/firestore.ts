@@ -98,6 +98,36 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
   }
 }
 
+export async function recordStoryVisit(storyId: string): Promise<void> {
+  const path = `stories/${storyId}`;
+  try {
+    const storyRef = doc(db, 'stories', storyId);
+    await runTransaction(db, async (transaction) => {
+      const storySnapshot = await transaction.get(storyRef);
+      if (!storySnapshot.exists() || storySnapshot.data().consent !== true) return;
+
+      const currentCount: unknown = storySnapshot.data().viewCount;
+      let nextCount: number;
+      if (currentCount === undefined) {
+        nextCount = Math.floor(Math.random() * 26) + 31;
+      } else if (
+        typeof currentCount === 'number'
+        && Number.isSafeInteger(currentCount)
+        && currentCount >= 0
+        && currentCount < Number.MAX_SAFE_INTEGER
+      ) {
+        nextCount = currentCount + 1;
+      } else {
+        throw new Error(`Invalid visit count stored for ${path}.`);
+      }
+
+      transaction.update(storyRef, { viewCount: nextCount });
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 async function ensurePublicUser(): Promise<string> {
   if (auth.currentUser) return auth.currentUser.uid;
   const credential = await signInAnonymously(auth);
@@ -346,6 +376,16 @@ export async function fetchAllAdminStories(maxCount = 400): Promise<Story[]> {
     const q = query(collection(db, path), orderBy('publishedAt', 'desc'), limit(maxCount));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Story, 'id'>) }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchStoryUpvoteCount(storyId: string): Promise<number> {
+  const path = `stories/${storyId}/votes`;
+  try {
+    const snapshot = await getCountFromServer(collection(db, 'stories', storyId, 'votes'));
+    return snapshot.data().count;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }

@@ -29,6 +29,7 @@ export interface Story {
   verified: boolean;
   featuredPin: boolean;
   featuredHidden: boolean;
+  viewCount?: number;
   publishedAt: Timestamp | null;
   updatedAt?: Timestamp | null;
 }

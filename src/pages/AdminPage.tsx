@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Download,
   Edit3,
+  Eye,
   EyeOff,
   Flag,
   Inbox,
@@ -27,6 +28,7 @@ import {
   Settings,
   Star,
   Trash2,
+  ThumbsUp,
   Upload,
   X,
   XCircle,
@@ -51,6 +53,7 @@ import {
   fetchAllReports,
   fetchAllSubmissions,
   fetchLast30DaysVisits,
+  fetchStoryUpvoteCount,
   fetchSiteSettings,
   findDuplicateSubmissionIds,
   permanentlyDeleteSubmission,
@@ -123,6 +126,9 @@ export function AdminPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [metricsStoryId, setMetricsStoryId] = useState<string | null>(null);
+  const [metricsLoadingId, setMetricsLoadingId] = useState<string | null>(null);
+  const [storyUpvoteCounts, setStoryUpvoteCounts] = useState<Record<string, number>>({});
 
   // Modals / side panel
   const [editingSub, setEditingSub] = useState<Submission | null>(null);
@@ -238,6 +244,25 @@ export function AdminPage() {
     () => visits.reduce((acc, day) => acc + day.count, 0),
     [visits]
   );
+
+  const toggleStoryMetrics = async (storyId: string) => {
+    if (metricsStoryId === storyId) {
+      setMetricsStoryId(null);
+      return;
+    }
+
+    setMetricsStoryId(storyId);
+    setMetricsLoadingId(storyId);
+    try {
+      const count = await fetchStoryUpvoteCount(storyId);
+      setStoryUpvoteCounts((current) => ({ ...current, [storyId]: count }));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not load story upvotes.', 'error');
+      setMetricsStoryId((current) => (current === storyId ? null : current));
+    } finally {
+      setMetricsLoadingId((current) => (current === storyId ? null : current));
+    }
+  };
 
   // Login handlers
   const handleEmailLogin = async (e: FormEvent) => {
@@ -1237,8 +1262,31 @@ export function AdminPage() {
                           {st.institution} · {st.category} · HSC {st.hscBatch} · {st.admissionYear}
                           {st.meritPosition ? ` · Merit #${st.meritPosition}` : ''}
                         </p>
+                        {metricsStoryId === st.id && (
+                          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#D3BCFF]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Eye className="h-3.5 w-3.5" />
+                              {(st.viewCount ?? 0).toLocaleString()} visits
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <ThumbsUp className="h-3.5 w-3.5" />
+                              {metricsLoadingId === st.id
+                                ? 'Loading upvotes…'
+                                : `${(storyUpvoteCounts[st.id] ?? 0).toLocaleString()} upvotes`}
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void toggleStoryMetrics(st.id)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B794F6]/25 px-3 text-xs text-[#E8DCFF] hover:bg-[#2A1450]"
+                          aria-expanded={metricsStoryId === st.id}
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          {metricsStoryId === st.id ? 'Hide stats' : 'View stats'}
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingStory(st)}
