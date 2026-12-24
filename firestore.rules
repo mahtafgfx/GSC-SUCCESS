@@ -266,8 +266,6 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/stories/$(storyId)).data.consent == true;
         allow create: if isValidId(storyId)
           && isValidId(voterId)
-          && isSignedIn()
-          && request.auth.uid == voterId
           && exists(/databases/$(database)/documents/stories/$(storyId))
           && get(/databases/$(database)/documents/stories/$(storyId)).data.consent == true
           && incoming().keys().hasOnly(['createdAt'])

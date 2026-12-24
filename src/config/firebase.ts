@@ -67,6 +67,10 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const errorCode =
+    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : '';
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -85,6 +89,11 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
+  if (errorCode === 'auth/admin-restricted-operation') {
+    throw new Error(
+      'Public comments require Firebase Anonymous sign-in. Enable the Anonymous provider in Firebase Console → Authentication → Sign-in method.'
+    );
+  }
   throw new Error(JSON.stringify(errInfo));
 }
 

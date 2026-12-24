@@ -135,16 +135,27 @@ async function ensurePublicUser(): Promise<string> {
   return credential.user.uid;
 }
 
+function getBrowserVoterId(): string {
+  const storageKey = 'gsc-story-voter-id';
+  const storedId = localStorage.getItem(storageKey);
+  if (storedId && /^[a-zA-Z0-9_-]{1,128}$/.test(storedId)) return storedId;
+
+  const randomBytes = crypto.getRandomValues(new Uint8Array(16));
+  const voterId = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem(storageKey, voterId);
+  return voterId;
+}
+
 export async function fetchStoryVoteInfo(
   storyId: string
 ): Promise<{ count: number; voted: boolean }> {
   const path = `stories/${storyId}/votes`;
   try {
-    const uid = await ensurePublicUser();
+    const voterId = getBrowserVoterId();
     const votesRef = collection(db, 'stories', storyId, 'votes');
     const [countSnapshot, voteSnapshot] = await Promise.all([
       getCountFromServer(votesRef),
-      getDoc(doc(votesRef, uid)),
+      getDoc(doc(votesRef, voterId)),
     ]);
     return { count: countSnapshot.data().count, voted: voteSnapshot.exists() };
   } catch (error) {
@@ -155,8 +166,8 @@ export async function fetchStoryVoteInfo(
 export async function upvoteStory(storyId: string): Promise<boolean> {
   const path = `stories/${storyId}/votes`;
   try {
-    const uid = await ensurePublicUser();
-    const voteRef = doc(db, 'stories', storyId, 'votes', uid);
+    const voterId = getBrowserVoterId();
+    const voteRef = doc(db, 'stories', storyId, 'votes', voterId);
     return await runTransaction(db, async (transaction) => {
       const vote = await transaction.get(voteRef);
       if (vote.exists()) return false;

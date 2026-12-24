@@ -7,7 +7,7 @@
 4. **Admin Gate**: Admin operations require a signed-in, verified account with a matching document in `/admins/{uid}`.
 5. **Visit Counter Safety**: `/visits/{YYYY-MM-DD}` can only be created by the public with `count == 1` and `updatedAt == request.time`, or updated with `incoming.count == existing.count + 1` and `affectedKeys().hasOnly(['count', 'updatedAt'])`.
 6. **Field Bounds & IDs**: Every document ID is checked by `isValidId()` / `isValidDateId()`, every string has explicit `.size()` bounds, URLs must begin with `https://`, and list fields are capped in size.
-7. **Story interactions**: Authenticated users may create one immutable vote document at `/stories/{storyId}/votes/{uid}` per Firebase UID. Public comments are bounded and immutable after creation; only admins may delete comments. Firebase anonymous authentication must be enabled for the public vote/comment UI.
+7. **Story interactions**: Voting uses a persistent browser-local ID and public create-only documents, so it requires no sign-in. This is a convenience limit, not reliable abuse prevention: clearing browser storage or scripting Firestore requests can create additional votes. Public comments are bounded and immutable after creation; only admins may delete comments. Enable the **Anonymous** provider in Firebase Console → Authentication → Sign-in method for public comments.
 
 ## Red Team Test Cases ("Dirty Dozen")
 1. Public `GET /submissions/{id}` → `PERMISSION_DENIED`
