@@ -158,7 +158,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['viewCount'])
         && incoming().viewCount is int
         && (
-          (!('viewCount' in existing()) && incoming().viewCount >= 31 && incoming().viewCount <= 56)
+          (!('viewCount' in existing()) && incoming().viewCount >= 30 && incoming().viewCount <= 55)
           || (
             'viewCount' in existing()
             && existing().viewCount is int

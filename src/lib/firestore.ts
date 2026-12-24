@@ -98,18 +98,18 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
   }
 }
 
-export async function recordStoryVisit(storyId: string): Promise<void> {
+export async function recordStoryVisit(storyId: string): Promise<number | null> {
   const path = `stories/${storyId}`;
   try {
     const storyRef = doc(db, 'stories', storyId);
-    await runTransaction(db, async (transaction) => {
+    return await runTransaction(db, async (transaction) => {
       const storySnapshot = await transaction.get(storyRef);
-      if (!storySnapshot.exists() || storySnapshot.data().consent !== true) return;
+      if (!storySnapshot.exists() || storySnapshot.data().consent !== true) return null;
 
       const currentCount: unknown = storySnapshot.data().viewCount;
       let nextCount: number;
       if (currentCount === undefined) {
-        nextCount = Math.floor(Math.random() * 26) + 31;
+        nextCount = Math.floor(Math.random() * 26) + 30;
       } else if (
         typeof currentCount === 'number'
         && Number.isSafeInteger(currentCount)
@@ -122,6 +122,7 @@ export async function recordStoryVisit(storyId: string): Promise<void> {
       }
 
       transaction.update(storyRef, { viewCount: nextCount });
+      return nextCount;
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

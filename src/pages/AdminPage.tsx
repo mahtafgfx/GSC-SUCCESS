@@ -126,9 +126,8 @@ export function AdminPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [metricsStoryId, setMetricsStoryId] = useState<string | null>(null);
-  const [metricsLoadingId, setMetricsLoadingId] = useState<string | null>(null);
   const [storyUpvoteCounts, setStoryUpvoteCounts] = useState<Record<string, number>>({});
+  const [storyUpvoteErrors, setStoryUpvoteErrors] = useState<Record<string, boolean>>({});
 
   // Modals / side panel
   const [editingSub, setEditingSub] = useState<Submission | null>(null);
@@ -235,6 +234,47 @@ export function AdminPage() {
     });
   }, [stories, pubSearch, pubCatFilter]);
 
+  useEffect(() => {
+    if (section !== 'published') return;
+    let active = true;
+    const missingStories = filteredStories.filter(
+      (story) =>
+        storyUpvoteCounts[story.id] === undefined && !storyUpvoteErrors[story.id]
+    );
+
+    void (async () => {
+      let hadErrors = false;
+      for (let start = 0; start < missingStories.length; start += 12) {
+        const batch = missingStories.slice(start, start + 12);
+        const results = await Promise.allSettled(
+          batch.map((story) => fetchStoryUpvoteCount(story.id))
+        );
+        if (!active) return;
+
+        const counts: Record<string, number> = {};
+        const errors: Record<string, boolean> = {};
+        results.forEach((result, index) => {
+          const storyId = batch[index].id;
+          if (result.status === 'fulfilled') {
+            counts[storyId] = result.value;
+          } else {
+            errors[storyId] = true;
+            hadErrors = true;
+          }
+        });
+        setStoryUpvoteCounts((current) => ({ ...current, ...counts }));
+        setStoryUpvoteErrors((current) => ({ ...current, ...errors }));
+      }
+      if (active && hadErrors) {
+        notify('Could not load upvote counts for some stories.', 'error');
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [section, filteredStories, notify]);
+
   const featuredStories = useMemo(
     () => stories.filter((s) => s.featuredPin || s.admissionYear === settings.featuredYear),
     [stories, settings.featuredYear]
@@ -244,25 +284,6 @@ export function AdminPage() {
     () => visits.reduce((acc, day) => acc + day.count, 0),
     [visits]
   );
-
-  const toggleStoryMetrics = async (storyId: string) => {
-    if (metricsStoryId === storyId) {
-      setMetricsStoryId(null);
-      return;
-    }
-
-    setMetricsStoryId(storyId);
-    setMetricsLoadingId(storyId);
-    try {
-      const count = await fetchStoryUpvoteCount(storyId);
-      setStoryUpvoteCounts((current) => ({ ...current, [storyId]: count }));
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not load story upvotes.', 'error');
-      setMetricsStoryId((current) => (current === storyId ? null : current));
-    } finally {
-      setMetricsLoadingId((current) => (current === storyId ? null : current));
-    }
-  };
 
   // Login handlers
   const handleEmailLogin = async (e: FormEvent) => {
@@ -1262,31 +1283,22 @@ export function AdminPage() {
                           {st.institution} · {st.category} · HSC {st.hscBatch} · {st.admissionYear}
                           {st.meritPosition ? ` · Merit #${st.meritPosition}` : ''}
                         </p>
-                        {metricsStoryId === st.id && (
-                          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#D3BCFF]">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Eye className="h-3.5 w-3.5" />
-                              {(st.viewCount ?? 0).toLocaleString()} visits
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <ThumbsUp className="h-3.5 w-3.5" />
-                              {metricsLoadingId === st.id
-                                ? 'Loading upvotes…'
-                                : `${(storyUpvoteCounts[st.id] ?? 0).toLocaleString()} upvotes`}
-                            </span>
-                          </div>
-                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#D3BCFF]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Eye className="h-4 w-4" />
+                            {(st.viewCount ?? 0).toLocaleString()} visits
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <ThumbsUp className="h-4 w-4" />
+                            {storyUpvoteCounts[st.id] !== undefined
+                              ? `${storyUpvoteCounts[st.id].toLocaleString()} upvotes`
+                              : storyUpvoteErrors[st.id]
+                                ? 'Upvotes unavailable'
+                                : 'Loading upvotes…'}
+                          </span>
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void toggleStoryMetrics(st.id)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B794F6]/25 px-3 text-xs text-[#E8DCFF] hover:bg-[#2A1450]"
-                          aria-expanded={metricsStoryId === st.id}
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          {metricsStoryId === st.id ? 'Hide stats' : 'View stats'}
-                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingStory(st)}

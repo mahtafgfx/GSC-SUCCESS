@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronDown,
+  Eye,
   ExternalLink,
   Facebook,
   Image as ImageIcon,
@@ -44,6 +45,7 @@ export function StoryDetailPage() {
   const [comments, setComments] = useState<StoryComment[]>([]);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [voteCount, setVoteCount] = useState(0);
+  const [visitCount, setVisitCount] = useState(0);
   const [hasVoted, setHasVoted] = useState(false);
   const [voting, setVoting] = useState(false);
   const [commentName, setCommentName] = useState('');
@@ -59,17 +61,23 @@ export function StoryDetailPage() {
     setStory(null);
     setComments([]);
     setVoteCount(0);
+    setVisitCount(0);
     setHasVoted(false);
     fetchStoryById(id)
       .then((data) => {
         if (!active) return;
         setStory(data);
         if (data) {
+          setVisitCount(data.viewCount ?? 0);
           if (recordedVisitForId.current !== id) {
             recordedVisitForId.current = id;
-            void recordStoryVisit(id).catch((error: unknown) => {
-              console.error('Could not record story visit:', error);
-            });
+            void recordStoryVisit(id)
+              .then((count) => {
+                if (count !== null) setVisitCount(count);
+              })
+              .catch((error: unknown) => {
+                console.error('Could not record story visit:', error);
+              });
           }
           updatePageMeta({
             title: `${data.nameEn} — ${data.institution} | Government Science College Success Stories`,
@@ -249,31 +257,31 @@ export function StoryDetailPage() {
               <p className="text-lg font-semibold text-[#D3BCFF]">{story.institution}</p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#B794F6]/15 pt-5 text-xs">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#B794F6]/15 pt-5 text-sm">
               <div>
                 <dt className="text-[#9884BF]">{t.common.college}</dt>
-                <dd className="mt-0.5 font-medium text-[#F5F0FF]">{story.college}</dd>
+                <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.college}</dd>
               </div>
               <div>
                 <dt className="text-[#9884BF]">{t.common.batch}</dt>
-                <dd className="mt-0.5 font-medium text-[#F5F0FF] tabular-nums">{story.hscBatch}</dd>
+                <dd className="mt-0.5 text-base font-medium text-[#F5F0FF] tabular-nums">{story.hscBatch}</dd>
               </div>
               {story.unit && (
                 <div>
                   <dt className="text-[#9884BF]">{t.common.unit}</dt>
-                  <dd className="mt-0.5 font-medium text-[#F5F0FF]">{story.unit}</dd>
+                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.unit}</dd>
                 </div>
               )}
               {story.subject && (
                 <div>
                   <dt className="text-[#9884BF]">{t.common.subject}</dt>
-                  <dd className="mt-0.5 font-medium text-[#F5F0FF]">{story.subject}</dd>
+                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.subject}</dd>
                 </div>
               )}
               {typeof story.meritPosition === 'number' && story.meritPosition > 0 && (
                 <div>
                   <dt className="text-[#9884BF]">{t.common.merit}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#B794F6] tabular-nums">
+                  <dd className="mt-0.5 text-base font-semibold text-[#B794F6] tabular-nums">
                     #{formatNumber(story.meritPosition, lang)}
                   </dd>
                 </div>
@@ -283,7 +291,7 @@ export function StoryDetailPage() {
                   <dt className="text-[#9884BF]">
                     {lang === 'bn' ? 'যুক্ত করেছেন' : 'Added by'}
                   </dt>
-                  <dd className="mt-0.5 font-medium text-[#F5F0FF]">
+                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">
                     {story.selfSubmitted
                       ? lang === 'bn' ? 'নিজেই' : 'Self'
                       : story.submittedByName?.trim()}
@@ -293,7 +301,7 @@ export function StoryDetailPage() {
               {story.publicEmail?.trim() && (
                 <div>
                   <dt className="text-[#9884BF]">{lang === 'bn' ? 'ইমেইল' : 'Email'}</dt>
-                  <dd className="mt-0.5 font-medium text-[#F5F0FF]">
+                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">
                     <a
                       href={`mailto:${story.publicEmail.trim()}`}
                       className="break-all hover:text-[#D3BCFF]"
@@ -332,7 +340,7 @@ export function StoryDetailPage() {
             <h2 className="text-xl font-semibold text-[#F5F0FF]">
               {lang === 'bn' ? 'সাফল্যের গল্প' : 'Admission journey'}
             </h2>
-            <div className="space-y-4 text-[15px] leading-[1.78] text-[#E5DAFA] whitespace-pre-line max-w-[70ch]">
+            <div className="space-y-4 text-base leading-[1.78] text-[#E5DAFA] whitespace-pre-line max-w-[70ch]">
               {story.story}
             </div>
           </div>
@@ -343,7 +351,7 @@ export function StoryDetailPage() {
             <h2 className="text-lg font-semibold text-[#D3BCFF]">
               {lang === 'bn' ? 'জুনিয়রদের জন্য পরামর্শ' : 'Advice for juniors'}
             </h2>
-            <p className="text-[15px] leading-[1.75] text-[#D7CBEF] whitespace-pre-line max-w-[70ch]">
+            <p className="text-base leading-[1.75] text-[#D7CBEF] whitespace-pre-line max-w-[70ch]">
               {story.advice}
             </p>
           </div>
@@ -369,8 +377,12 @@ export function StoryDetailPage() {
               <h2 className="text-lg font-semibold text-[#F5F0FF]">
                 {lang === 'bn' ? 'গল্পটিকে সমর্থন করুন' : 'Support this story'}
               </h2>
-              <p className="text-xs text-[#9884BF]">
-                {voteCount} {lang === 'bn' ? 'টি আপভোট' : voteCount === 1 ? 'upvote' : 'upvotes'}
+              <p className="text-sm text-[#C6B6E8]">
+                <Eye aria-hidden="true" className="mr-1 inline h-4 w-4 align-[-2px]" />
+                {formatNumber(visitCount, lang)} {lang === 'bn' ? 'টি ভিজিট' : 'visits'}
+                <span className="mx-2 text-[#9884BF]" aria-hidden="true">·</span>
+                <ThumbsUp aria-hidden="true" className="mr-1 inline h-4 w-4 align-[-2px]" />
+                {formatNumber(voteCount, lang)} {lang === 'bn' ? 'টি আপভোট' : voteCount === 1 ? 'upvote' : 'upvotes'}
               </p>
             </div>
           </div>
