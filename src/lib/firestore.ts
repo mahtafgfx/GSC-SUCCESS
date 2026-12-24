@@ -109,7 +109,7 @@ export async function recordStoryVisit(storyId: string): Promise<number | null> 
       const currentCount: unknown = storySnapshot.data().viewCount;
       let nextCount: number;
       if (currentCount === undefined) {
-        nextCount = Math.floor(Math.random() * 26) + 30;
+        nextCount = 1;
       } else if (
         typeof currentCount === 'number'
         && Number.isSafeInteger(currentCount)
@@ -458,6 +458,9 @@ export async function approveSubmission(
       featuredHidden: existingStory.exists()
         ? Boolean((existingStory.data() as Story).featuredHidden)
         : false,
+      viewCount: existingStory.exists()
+        ? (existingStory.data() as Story).viewCount ?? 0
+        : 0,
       publishedAt: existingStory.exists()
         ? (existingStory.data() as Story).publishedAt ?? serverTimestamp()
         : serverTimestamp(),
@@ -696,6 +699,7 @@ export async function bulkPublishStories(
           verified: Boolean(options.verified),
           featuredPin: false,
           featuredHidden: false,
+          viewCount: 0,
           publishedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
