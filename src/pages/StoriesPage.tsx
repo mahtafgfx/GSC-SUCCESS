@@ -15,13 +15,14 @@ const INITIAL_BATCH = 12;
 const LOAD_STEP = 12;
 const STORAGE_KEY = 'gsc_stories_state';
 const RESTORE_FLAG = 'gsc_stories_restore';
+type StoriesSort = 'views' | 'newest' | 'merit';
 
 interface SavedStoriesState {
   search: string;
   category: string;
   year: string;
   institution: string;
-  sortBy: 'newest' | 'merit';
+  sortBy: StoriesSort;
   visibleCount: number;
   scrollY: number;
 }
@@ -69,13 +70,17 @@ export function StoriesPage() {
     return null;
   });
 
-  const urlSort = searchParams.get('sort') === 'merit' ? 'merit' : 'newest';
+  const requestedSort = searchParams.get('sort');
+  const urlSort: StoriesSort =
+    requestedSort === 'merit' || requestedSort === 'newest' || requestedSort === 'views'
+      ? requestedSort
+      : 'views';
 
   const [search, setSearch] = useState(initialState?.search ?? '');
   const [category, setCategory] = useState(initialState?.category ?? 'all');
   const [year, setYear] = useState(initialState?.year ?? 'all');
   const [institution, setInstitution] = useState(initialState?.institution ?? 'all');
-  const [sortBy, setSortBy] = useState<'newest' | 'merit'>(
+  const [sortBy, setSortBy] = useState<StoriesSort>(
     initialState?.sortBy ?? urlSort
   );
   const [visibleCount, setVisibleCount] = useState(
@@ -87,7 +92,7 @@ export function StoriesPage() {
   const [draftCategory, setDraftCategory] = useState(category);
   const [draftYear, setDraftYear] = useState(year);
   const [draftInstitution, setDraftInstitution] = useState(institution);
-  const [draftSortBy, setDraftSortBy] = useState<'newest' | 'merit'>(sortBy);
+  const [draftSortBy, setDraftSortBy] = useState<StoriesSort>(sortBy);
 
   const saveCurrentState = useCallback(
     (scrollOverride?: number) => {
@@ -208,6 +213,14 @@ export function StoriesPage() {
       return true;
     });
 
+    if (sortBy === 'views') {
+      return [...list].sort((a, b) => {
+        const viewsDifference = (b.viewCount ?? 0) - (a.viewCount ?? 0);
+        if (viewsDifference !== 0) return viewsDifference;
+        return (b.publishedAt?.toMillis() ?? 0) - (a.publishedAt?.toMillis() ?? 0);
+      });
+    }
+
     if (sortBy === 'merit') {
       return [...list].sort((a, b) => {
         const am =
@@ -262,7 +275,7 @@ export function StoriesPage() {
     (category !== 'all' ? 1 : 0) +
     (year !== 'all' ? 1 : 0) +
     (institution !== 'all' ? 1 : 0) +
-    (sortBy !== 'newest' ? 1 : 0);
+    (sortBy !== 'views' ? 1 : 0);
 
   const openFilterSheet = () => {
     setDraftCategory(category);
@@ -284,7 +297,7 @@ export function StoriesPage() {
     setDraftCategory('all');
     setDraftYear('all');
     setDraftInstitution('all');
-    setDraftSortBy('newest');
+    setDraftSortBy('views');
   };
 
   const resetAllFilters = () => {
@@ -292,7 +305,7 @@ export function StoriesPage() {
     setCategory('all');
     setYear('all');
     setInstitution('all');
-    setSortBy('newest');
+    setSortBy('views');
   };
 
   const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
@@ -320,11 +333,14 @@ export function StoriesPage() {
       onRemove: () => setInstitution('all'),
     });
   }
-  if (sortBy === 'merit') {
+  if (sortBy !== 'views') {
     activeChips.push({
       id: 'sort',
-      label: lang === 'bn' ? 'সেরা মেধাক্রম' : 'Best merit',
-      onRemove: () => setSortBy('newest'),
+      label:
+        sortBy === 'merit'
+          ? lang === 'bn' ? 'সেরা মেধাক্রম' : 'Best merit'
+          : lang === 'bn' ? 'সর্বশেষ প্রকাশিত' : 'Newest',
+      onRemove: () => setSortBy('views'),
     });
   }
 
@@ -488,10 +504,13 @@ export function StoriesPage() {
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'newest' | 'merit')}
+            onChange={(e) => setSortBy(e.target.value as StoriesSort)}
             className="cosmic-input py-2 px-3 text-sm col-span-2"
             aria-label="Sort stories"
           >
+            <option value="views" className="bg-[#1A0B33]">
+              {lang === 'bn' ? 'সর্বাধিক দেখা' : 'Most viewed'}
+            </option>
             <option value="newest" className="bg-[#1A0B33]">
               {lang === 'bn' ? 'সর্বশেষ' : 'Newest'}
             </option>
@@ -698,9 +717,12 @@ export function StoriesPage() {
                   <select
                     id="sheet-sort"
                     value={draftSortBy}
-                    onChange={(e) => setDraftSortBy(e.target.value as 'newest' | 'merit')}
+                    onChange={(e) => setDraftSortBy(e.target.value as StoriesSort)}
                     className="cosmic-input"
                   >
+                    <option value="views" className="bg-[#1A0B33]">
+                      {lang === 'bn' ? 'সর্বাধিক দেখা' : 'Most viewed'}
+                    </option>
                     <option value="newest" className="bg-[#1A0B33]">
                       {lang === 'bn' ? 'সর্বশেষ প্রকাশিত' : 'Latest published'}
                     </option>
