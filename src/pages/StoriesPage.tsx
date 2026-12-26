@@ -74,7 +74,7 @@ export function StoriesPage() {
   const urlSort: StoriesSort =
     requestedSort === 'merit' || requestedSort === 'newest' || requestedSort === 'views'
       ? requestedSort
-      : 'views';
+      : 'newest';
 
   const [search, setSearch] = useState(initialState?.search ?? '');
   const [category, setCategory] = useState(initialState?.category ?? 'all');
@@ -275,7 +275,7 @@ export function StoriesPage() {
     (category !== 'all' ? 1 : 0) +
     (year !== 'all' ? 1 : 0) +
     (institution !== 'all' ? 1 : 0) +
-    (sortBy !== 'views' ? 1 : 0);
+    (sortBy !== 'newest' ? 1 : 0);
 
   const openFilterSheet = () => {
     setDraftCategory(category);
@@ -297,7 +297,7 @@ export function StoriesPage() {
     setDraftCategory('all');
     setDraftYear('all');
     setDraftInstitution('all');
-    setDraftSortBy('views');
+    setDraftSortBy('newest');
   };
 
   const resetAllFilters = () => {
@@ -305,7 +305,7 @@ export function StoriesPage() {
     setCategory('all');
     setYear('all');
     setInstitution('all');
-    setSortBy('views');
+    setSortBy('newest');
   };
 
   const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
@@ -333,14 +333,14 @@ export function StoriesPage() {
       onRemove: () => setInstitution('all'),
     });
   }
-  if (sortBy !== 'views') {
+  if (sortBy !== 'newest') {
     activeChips.push({
       id: 'sort',
       label:
         sortBy === 'merit'
           ? lang === 'bn' ? 'সেরা মেধাক্রম' : 'Best merit'
           : lang === 'bn' ? 'সর্বশেষ প্রকাশিত' : 'Newest',
-      onRemove: () => setSortBy('views'),
+      onRemove: () => setSortBy('newest'),
     });
   }
 
