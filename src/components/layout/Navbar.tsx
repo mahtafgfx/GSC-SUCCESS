@@ -90,7 +90,7 @@ export function Navbar() {
 
         {/* Centre: desktop links with sliding pill behind active link */}
         <nav
-          className="hidden md:flex items-center gap-1 rounded-full bg-[#1F0C3E]/55 p-1"
+          className="hidden lg:flex items-center gap-1 rounded-full bg-[#1F0C3E]/55 p-1"
           aria-label="Primary navigation"
         >
           {navItems.map((item) => {
@@ -121,7 +121,7 @@ export function Navbar() {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/submit"
-            className="hidden sm:inline-flex min-h-[40px] items-center justify-center rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-5 py-1.5 text-sm font-bold text-[#14062B] shadow-[0_0_22px_-4px_rgba(183,148,246,0.72)] whitespace-nowrap shrink-0 hover:from-[#DFCEFF] hover:to-[#A47BF0] transition-all"
+            className="hidden lg:inline-flex min-h-[40px] items-center justify-center rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-5 py-1.5 text-sm font-bold text-[#14062B] shadow-[0_0_22px_-4px_rgba(183,148,246,0.72)] whitespace-nowrap shrink-0 hover:from-[#DFCEFF] hover:to-[#A47BF0] transition-all"
           >
             {lang === 'bn' ? 'গল্প জমা দিন' : 'Share story'}
           </Link>
@@ -129,7 +129,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full border border-[#B794F6]/25 bg-[#1E0C3D]/80 text-[#F5F0FF] hover:bg-[#2A1450] transition-colors"
+            className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-full border border-[#B794F6]/25 bg-[#1E0C3D]/80 text-[#F5F0FF] hover:bg-[#2A1450] transition-colors"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
           >
@@ -146,7 +146,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="md:hidden mt-2 overflow-hidden rounded-3xl border border-[#B794F6]/24 bg-[#14062B]/96 backdrop-blur-xl shadow-[0_20px_50px_-14px_rgba(10,3,26,0.9)]"
+            className="lg:hidden mt-2 overflow-hidden rounded-3xl border border-[#B794F6]/24 bg-[#14062B]/96 backdrop-blur-xl shadow-[0_20px_50px_-14px_rgba(10,3,26,0.9)]"
           >
             <nav className="flex flex-col gap-1 p-3">
               {navItems.map((item) => {
