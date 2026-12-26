@@ -8,6 +8,7 @@ export const copy = {
     nav: {
       home: 'Home',
       stories: 'Stories',
+      advices: 'Senior Advices',
       poster: 'Posters',
       stats: 'Statistics',
       about: 'About',
@@ -160,6 +161,7 @@ export const copy = {
     nav: {
       home: 'হোম',
       stories: 'গল্পসমূহ',
+      advices: 'সিনিয়রদের পরামর্শ',
       poster: 'পোস্টার',
       stats: 'পরিসংখ্যান',
       about: 'আমাদের সম্পর্কে',

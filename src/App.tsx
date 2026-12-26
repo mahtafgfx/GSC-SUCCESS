@@ -6,6 +6,7 @@ import { Layout } from './components/layout/Layout';
 import { ErrorBoundary } from './components/ui/Primitives';
 import { HomePage } from './pages/HomePage';
 import { StoriesPage } from './pages/StoriesPage';
+import { SeniorAdvicesPage } from './pages/SeniorAdvicesPage';
 import { StoryDetailPage } from './pages/StoryDetailPage';
 import { SubmitPage } from './pages/SubmitPage';
 import { AboutPage } from './pages/AboutPage';
@@ -44,6 +45,7 @@ export default function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route path="/stories" element={<StoriesPage />} />
                   <Route path="/stories/:id" element={<StoryDetailPage />} />
+                  <Route path="/advices" element={<SeniorAdvicesPage />} />
                   <Route path="/submit" element={<SubmitPage />} />
                   <Route path="/poster" element={<PosterPage />} />
                   <Route path="/statistics" element={<StatisticsPage />} />

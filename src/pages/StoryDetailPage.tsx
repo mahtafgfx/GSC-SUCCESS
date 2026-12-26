@@ -259,10 +259,6 @@ export function StoryDetailPage() {
 
             <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-3 border-t border-[#B794F6]/15 pt-5 text-sm">
               <div className="min-w-0">
-                <dt className="text-[#9884BF]">{t.common.college}</dt>
-                <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">{story.college}</dd>
-              </div>
-              <div className="min-w-0">
                 <dt className="text-[#9884BF]">{t.common.batch}</dt>
                 <dd className="mt-0.5 text-base font-medium text-[#F5F0FF] tabular-nums">{story.hscBatch}</dd>
               </div>

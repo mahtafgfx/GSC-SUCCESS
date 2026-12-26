@@ -52,6 +52,7 @@ export function Navbar() {
   const navItems = [
     { to: '/', label: t.nav.home, end: true },
     { to: '/stories', label: t.nav.stories, end: false },
+    { to: '/advices', label: t.nav.advices, end: false },
     { to: '/poster', label: t.nav.poster, end: false },
     { to: '/statistics', label: t.nav.stats, end: false },
     { to: '/about', label: t.nav.about, end: false },
