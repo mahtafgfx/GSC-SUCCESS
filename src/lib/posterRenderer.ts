@@ -853,6 +853,7 @@ export async function renderGroupPoster(
       (c) =>
         c === 'Medical' ||
         c === 'University' ||
+        c === 'Abroad University' ||
         c === 'Agriculture University' ||
         c === 'Engineering'
     ).length > 1;
@@ -981,6 +982,9 @@ export async function renderGroupPoster(
   const catCounts = {
     Medical: options.allMatchingStories.filter((s) => s.category === 'Medical').length,
     University: options.allMatchingStories.filter((s) => s.category === 'University').length,
+    abroadUniversity: options.allMatchingStories.filter(
+      (s) => s.category === 'Abroad University'
+    ).length,
     agricultureUniversity: options.allMatchingStories.filter(
       (s) => s.category === 'Agriculture University'
     ).length,
@@ -999,6 +1003,13 @@ export async function renderGroupPoster(
       options.lang === 'bn'
         ? `বিশ্ববিদ্যালয় ${formatNumber(catCounts.University, 'bn')}`
         : `University ${catCounts.University}`
+    );
+  }
+  if (catCounts.abroadUniversity > 0) {
+    catParts.push(
+      options.lang === 'bn'
+        ? `বিদেশি বিশ্ববিদ্যালয় ${formatNumber(catCounts.abroadUniversity, 'bn')}`
+        : `Abroad University ${catCounts.abroadUniversity}`
     );
   }
   if (catCounts.agricultureUniversity > 0) {

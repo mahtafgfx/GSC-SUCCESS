@@ -1,6 +1,12 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type StoryCategory = 'Medical' | 'University' | 'Agriculture University' | 'Engineering' | 'Other';
+export type StoryCategory =
+  | 'Medical'
+  | 'University'
+  | 'Abroad University'
+  | 'Agriculture University'
+  | 'Engineering'
+  | 'Other';
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected' | 'deleted';
 export type ReportType = 'mistake' | 'removal' | 'other';
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';

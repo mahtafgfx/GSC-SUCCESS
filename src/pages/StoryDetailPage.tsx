@@ -233,7 +233,7 @@ export function StoryDetailPage() {
             />
           </div>
 
-          <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="min-w-0 md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#C6B6E8]">
                 <span>{t.common.categories[story.category]}</span>
@@ -254,32 +254,32 @@ export function StoryDetailPage() {
                 <p className="text-base text-[#C6B6E8]">{story.nameBn}</p>
               )}
 
-              <p className="text-lg font-semibold text-[#D3BCFF]">{story.institution}</p>
+              <p className="break-words text-lg font-semibold text-[#D3BCFF]">{story.institution}</p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#B794F6]/15 pt-5 text-sm">
-              <div>
+            <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-3 border-t border-[#B794F6]/15 pt-5 text-sm">
+              <div className="min-w-0">
                 <dt className="text-[#9884BF]">{t.common.college}</dt>
-                <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.college}</dd>
+                <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">{story.college}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-[#9884BF]">{t.common.batch}</dt>
                 <dd className="mt-0.5 text-base font-medium text-[#F5F0FF] tabular-nums">{story.hscBatch}</dd>
               </div>
               {story.unit && (
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#9884BF]">{t.common.unit}</dt>
-                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.unit}</dd>
+                  <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">{story.unit}</dd>
                 </div>
               )}
               {story.subject && (
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#9884BF]">{t.common.subject}</dt>
-                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">{story.subject}</dd>
+                  <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">{story.subject}</dd>
                 </div>
               )}
               {typeof story.meritPosition === 'number' && story.meritPosition > 0 && (
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#9884BF]">{t.common.merit}</dt>
                   <dd className="mt-0.5 text-base font-semibold text-[#B794F6] tabular-nums">
                     #{formatNumber(story.meritPosition, lang)}
@@ -287,11 +287,11 @@ export function StoryDetailPage() {
                 </div>
               )}
               {(story.selfSubmitted || story.submittedByName?.trim()) && (
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#9884BF]">
                     {lang === 'bn' ? 'যুক্ত করেছেন' : 'Added by'}
                   </dt>
-                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">
+                  <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">
                     {story.selfSubmitted
                       ? lang === 'bn' ? 'নিজেই' : 'Self'
                       : story.submittedByName?.trim()}
@@ -299,12 +299,12 @@ export function StoryDetailPage() {
                 </div>
               )}
               {story.publicEmail?.trim() && (
-                <div>
+                <div className="col-span-2 min-w-0">
                   <dt className="text-[#9884BF]">{lang === 'bn' ? 'ইমেইল' : 'Email'}</dt>
-                  <dd className="mt-0.5 text-base font-medium text-[#F5F0FF]">
+                  <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">
                     <a
                       href={`mailto:${story.publicEmail.trim()}`}
-                      className="break-all hover:text-[#D3BCFF]"
+                      className="[overflow-wrap:anywhere] hover:text-[#D3BCFF]"
                     >
                       {story.publicEmail.trim()}
                     </a>

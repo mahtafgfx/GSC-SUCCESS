@@ -431,7 +431,9 @@ export function drawCategoryBackgroundArtwork(
 
   const normalizedCategories = new Set(
     categories.map((category) =>
-      category === 'Agriculture University' ? 'University' : category
+      category === 'Agriculture University' || category === 'Abroad University'
+        ? 'University'
+        : category
     )
   );
   const hasOtherArtworkCategory = [...normalizedCategories].some(
@@ -479,7 +481,9 @@ export function drawCategoryIconRow(
   const iconCategories: ('Medical' | 'Engineering' | 'University')[] = [];
   for (const category of categories) {
     const iconCategory =
-      category === 'Agriculture University' ? 'University' : category;
+      category === 'Agriculture University' || category === 'Abroad University'
+        ? 'University'
+        : category;
     if (
       (iconCategory === 'Medical' ||
         iconCategory === 'Engineering' ||

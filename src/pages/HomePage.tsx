@@ -100,6 +100,7 @@ export function HomePage() {
   const metrics = useMemo(() => {
     const medical = stories.filter((s) => s.category === 'Medical').length;
     const university = stories.filter((s) => s.category === 'University').length;
+    const abroadUniversity = stories.filter((s) => s.category === 'Abroad University').length;
     const agricultureUniversity = stories.filter(
       (s) => s.category === 'Agriculture University'
     ).length;
@@ -108,6 +109,7 @@ export function HomePage() {
       total: stories.length,
       medical,
       university,
+      abroadUniversity,
       agricultureUniversity,
       engineering,
     };
@@ -210,12 +212,13 @@ export function HomePage() {
       >
         <div
           ref={counterGridRef}
-          className="glass-surface-strong grid grid-cols-2 divide-y divide-x divide-[#B794F6]/12 rounded-2xl overflow-hidden md:grid-cols-5 md:divide-y-0 shadow-[0_20px_50px_-24px_rgba(106,63,181,0.55)]"
+          className="glass-surface-strong grid grid-cols-2 divide-y divide-x divide-[#B794F6]/12 rounded-2xl overflow-hidden md:grid-cols-3 md:divide-y-0 xl:grid-cols-6 shadow-[0_20px_50px_-24px_rgba(106,63,181,0.55)]"
         >
           {[
             { label: t.stats.total, value: metrics.total, accent: 'from-[#F5F0FF] via-[#D3BCFF] to-[#B794F6]' },
             { label: t.stats.medical, value: metrics.medical, accent: 'from-[#D3BCFF] to-[#B794F6]' },
             { label: t.stats.university, value: metrics.university, accent: 'from-[#B794F6] to-[#9061E0]' },
+            { label: t.common.categories['Abroad University'], value: metrics.abroadUniversity, accent: 'from-[#9061E0] to-[#B794F6]' },
             { label: t.common.categories['Agriculture University'], value: metrics.agricultureUniversity, accent: 'from-[#9D7DD8] to-[#B794F6]' },
             { label: t.stats.engineering, value: metrics.engineering, accent: 'from-[#9061E0] to-[#6A3FB5]' },
           ].map((item, idx) => (

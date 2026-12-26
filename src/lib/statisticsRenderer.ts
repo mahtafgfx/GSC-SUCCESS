@@ -9,13 +9,20 @@ export interface YearStatRow {
   year: number;
   Medical: number;
   University: number;
+  'Abroad University': number;
   'Agriculture University': number;
   Engineering: number;
   Other: number;
 }
 
 export interface CategoryStatItem {
-  key: 'Medical' | 'University' | 'Agriculture University' | 'Engineering' | 'Other';
+  key:
+    | 'Medical'
+    | 'University'
+    | 'Abroad University'
+    | 'Agriculture University'
+    | 'Engineering'
+    | 'Other';
   name: string;
   value: number;
 }
@@ -32,7 +39,12 @@ export interface StatisticsExportData {
   total: number;
   lang: 'en' | 'bn';
   categoryLabels: Record<
-    'Medical' | 'University' | 'Agriculture University' | 'Engineering' | 'Other',
+    | 'Medical'
+    | 'University'
+    | 'Abroad University'
+    | 'Agriculture University'
+    | 'Engineering'
+    | 'Other',
     string
   >;
 }
@@ -40,11 +52,17 @@ export interface StatisticsExportData {
 const SCALE = 2;
 
 const CATEGORY_COLORS: Record<
-  'Medical' | 'University' | 'Agriculture University' | 'Engineering' | 'Other',
+  | 'Medical'
+  | 'University'
+  | 'Abroad University'
+  | 'Agriculture University'
+  | 'Engineering'
+  | 'Other',
   string
 > = {
   Medical: '#D3BCFF',
   University: '#B794F6',
+  'Abroad University': '#7F6AD6',
   'Agriculture University': '#9D7DD8',
   Engineering: '#9061E0',
   Other: '#6A3FB5',
@@ -249,10 +267,18 @@ function drawYearBarChart(
 
   // Legend top-right of panel
   const series: Array<
-    'Medical' | 'University' | 'Agriculture University' | 'Engineering' | 'Other'
+    | 'Medical'
+    | 'University'
+    | 'Abroad University'
+    | 'Agriculture University'
+    | 'Engineering'
+    | 'Other'
   > = [
     'Medical',
     'University',
+    ...(byYear.some((r) => r['Abroad University'] > 0)
+      ? (['Abroad University'] as const)
+      : []),
     ...(byYear.some((r) => r['Agriculture University'] > 0)
       ? (['Agriculture University'] as const)
       : []),
@@ -283,7 +309,13 @@ function drawYearBarChart(
   const plotH = h - 122;
 
   const totals = byYear.map(
-    (r) => r.Medical + r.University + r['Agriculture University'] + r.Engineering + r.Other
+    (r) =>
+      r.Medical +
+      r.University +
+      r['Abroad University'] +
+      r['Agriculture University'] +
+      r.Engineering +
+      r.Other
   );
   const rawMax = Math.max(1, ...totals);
   const step = Math.max(1, Math.ceil(rawMax / 4));
@@ -316,7 +348,12 @@ function drawYearBarChart(
     const bx = plotX + idx * slotW + (slotW - barW) / 2;
     let cursorY = plotY + plotH;
     const total =
-      row.Medical + row.University + row['Agriculture University'] + row.Engineering + row.Other;
+      row.Medical +
+      row.University +
+      row['Abroad University'] +
+      row['Agriculture University'] +
+      row.Engineering +
+      row.Other;
 
     series.forEach((key) => {
       const val = row[key];
@@ -498,6 +535,11 @@ function drawKpiStrip(
     { label: lang === 'bn' ? 'মোট শিক্ষার্থী' : 'Total Students', value: total, color: '#F7F3FF' },
     { label: categoryLabels.Medical, value: countOf('Medical'), color: '#D3BCFF' },
     { label: categoryLabels.University, value: countOf('University'), color: '#B794F6' },
+    {
+      label: categoryLabels['Abroad University'],
+      value: countOf('Abroad University'),
+      color: '#7F6AD6',
+    },
     {
       label: categoryLabels['Agriculture University'],
       value: countOf('Agriculture University'),

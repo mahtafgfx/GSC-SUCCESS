@@ -26,7 +26,7 @@ import {
 import type { Story } from '../types';
 import { GlassCard } from '../components/ui/Primitives';
 
-const COLORS = ['#B794F6', '#9061E0', '#D3BCFF', '#9D7DD8', '#6A3FB5'];
+const COLORS = ['#B794F6', '#9061E0', '#D3BCFF', '#9D7DD8', '#7F6AD6', '#6A3FB5'];
 
 export function StatisticsPage() {
   const { lang, notify } = useApp();
@@ -52,6 +52,7 @@ export function StatisticsPage() {
         year: number;
         Medical: number;
         University: number;
+        'Abroad University': number;
         'Agriculture University': number;
         Engineering: number;
         Other: number;
@@ -62,6 +63,7 @@ export function StatisticsPage() {
         year: s.admissionYear,
         Medical: 0,
         University: 0,
+        'Abroad University': 0,
         'Agriculture University': 0,
         Engineering: 0,
         Other: 0,
@@ -76,6 +78,7 @@ export function StatisticsPage() {
     const items: CategoryStatItem[] = [
       { key: 'Medical', name: t.common.categories.Medical, value: stories.filter((s) => s.category === 'Medical').length },
       { key: 'University', name: t.common.categories.University, value: stories.filter((s) => s.category === 'University').length },
+      { key: 'Abroad University', name: t.common.categories['Abroad University'], value: stories.filter((s) => s.category === 'Abroad University').length },
       { key: 'Agriculture University', name: t.common.categories['Agriculture University'], value: stories.filter((s) => s.category === 'Agriculture University').length },
       { key: 'Engineering', name: t.common.categories.Engineering, value: stories.filter((s) => s.category === 'Engineering').length },
       { key: 'Other', name: t.common.categories.Other, value: stories.filter((s) => s.category === 'Other').length },
@@ -187,6 +190,7 @@ export function StatisticsPage() {
                     <Legend wrapperStyle={{ fontSize: 12, color: '#C6B6E8' }} />
                     <Bar dataKey="Medical" stackId="a" fill="#D3BCFF" radius={[0, 0, 0, 0]} />
                     <Bar dataKey="University" stackId="a" fill="#B794F6" />
+                    <Bar dataKey="Abroad University" stackId="a" fill="#7F6AD6" />
                     <Bar dataKey="Agriculture University" stackId="a" fill="#9D7DD8" />
                     <Bar dataKey="Engineering" stackId="a" fill="#9061E0" radius={[6, 6, 0, 0]} />
                   </BarChart>

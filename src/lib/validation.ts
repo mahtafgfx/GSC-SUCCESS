@@ -30,7 +30,14 @@ export const submissionSchema = z.object({
     .trim()
     .optional()
     .default('Government Science College'),
-  category: z.enum(['Medical', 'University', 'Agriculture University', 'Engineering', 'Other']),
+  category: z.enum([
+    'Medical',
+    'University',
+    'Abroad University',
+    'Agriculture University',
+    'Engineering',
+    'Other',
+  ]),
   institution: z
     .string()
     .trim()

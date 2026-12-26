@@ -63,7 +63,14 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['Medical', 'University', 'Engineering', 'Other'];
+      return cat in [
+        'Medical',
+        'University',
+        'Abroad University',
+        'Agriculture University',
+        'Engineering',
+        'Other'
+      ];
     }
 
     // -------------------------------------------------------------------------

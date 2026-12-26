@@ -110,7 +110,9 @@ export function selectFeaturedStories(
       limit
     ),
     selectByExamAndUnit(
-      eligible.filter((story) => story.category === 'University'),
+      eligible.filter(
+        (story) => story.category === 'University' || story.category === 'Abroad University'
+      ),
       'University',
       limit
     ),

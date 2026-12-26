@@ -30,6 +30,7 @@ const CATEGORY_CHIPS: { value: string; labelEn: string; labelBn: string }[] = [
   { value: 'all', labelEn: 'All', labelBn: 'সকল' },
   { value: 'Medical', labelEn: 'Medical', labelBn: 'মেডিকেল' },
   { value: 'University', labelEn: 'University', labelBn: 'বিশ্ববিদ্যালয়' },
+  { value: 'Abroad University', labelEn: 'Abroad University', labelBn: 'বিদেশি বিশ্ববিদ্যালয়' },
   { value: 'Agriculture University', labelEn: 'Agriculture University', labelBn: 'কৃষি বিশ্ববিদ্যালয়' },
   { value: 'Engineering', labelEn: 'Engineering', labelBn: 'ইঞ্জিনিয়ারিং' },
 ];
@@ -439,6 +440,9 @@ export function StoriesPage() {
             <option value="University" className="bg-[#1A0B33]">
               {t.common.categories.University}
             </option>
+            <option value="Abroad University" className="bg-[#1A0B33]">
+              {t.common.categories['Abroad University']}
+            </option>
             <option value="Agriculture University" className="bg-[#1A0B33]">
               {t.common.categories['Agriculture University']}
             </option>
@@ -646,6 +650,7 @@ export function StoriesPage() {
                     <option value="all" className="bg-[#1A0B33]">{t.common.all}</option>
                     <option value="Medical" className="bg-[#1A0B33]">{t.common.categories.Medical}</option>
                     <option value="University" className="bg-[#1A0B33]">{t.common.categories.University}</option>
+                    <option value="Abroad University" className="bg-[#1A0B33]">{t.common.categories['Abroad University']}</option>
                     <option value="Agriculture University" className="bg-[#1A0B33]">{t.common.categories['Agriculture University']}</option>
                     <option value="Engineering" className="bg-[#1A0B33]">{t.common.categories.Engineering}</option>
                     <option value="Other" className="bg-[#1A0B33]">{t.common.categories.Other}</option>

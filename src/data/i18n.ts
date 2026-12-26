@@ -49,6 +49,7 @@ export const copy = {
       categories: {
         Medical: 'Medical',
         University: 'University',
+        'Abroad University': 'Abroad University',
         'Agriculture University': 'Agriculture University',
         Engineering: 'Engineering',
         Other: 'Other',
@@ -200,6 +201,7 @@ export const copy = {
       categories: {
         Medical: 'মেডিকেল',
         University: 'বিশ্ববিদ্যালয়',
+        'Abroad University': 'বিদেশি বিশ্ববিদ্যালয়',
         'Agriculture University': 'কৃষি বিশ্ববিদ্যালয়',
         Engineering: 'ইঞ্জিনিয়ারিং',
         Other: 'অন্যান্য',

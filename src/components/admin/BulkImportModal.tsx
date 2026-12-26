@@ -253,6 +253,7 @@ export function BulkImportModal({ existingStories, onClose, onPublish }: BulkImp
                 <option value="Medical">Medical</option>
                 <option value="Engineering">Engineering</option>
                 <option value="University">University</option>
+                <option value="Abroad University">Abroad University</option>
                 <option value="Agriculture University">Agriculture University</option>
                 <option value="Other">Other</option>
               </select>

@@ -862,6 +862,7 @@ export function AdminPage() {
                   <option value="all" className="bg-[#1A0B33]">All categories</option>
                   <option value="Medical" className="bg-[#1A0B33]">Medical</option>
                   <option value="University" className="bg-[#1A0B33]">University</option>
+                  <option value="Abroad University" className="bg-[#1A0B33]">Abroad University</option>
                   <option value="Agriculture University" className="bg-[#1A0B33]">Agriculture University</option>
                   <option value="Engineering" className="bg-[#1A0B33]">Engineering</option>
                   <option value="Other" className="bg-[#1A0B33]">Other</option>
@@ -1254,6 +1255,7 @@ export function AdminPage() {
                   <option value="all" className="bg-[#1A0B33]">All categories</option>
                   <option value="Medical" className="bg-[#1A0B33]">Medical</option>
                   <option value="University" className="bg-[#1A0B33]">University</option>
+                  <option value="Abroad University" className="bg-[#1A0B33]">Abroad University</option>
                   <option value="Agriculture University" className="bg-[#1A0B33]">Agriculture University</option>
                   <option value="Engineering" className="bg-[#1A0B33]">Engineering</option>
                 </select>

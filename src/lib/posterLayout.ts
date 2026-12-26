@@ -72,7 +72,7 @@ export function getExamUnitLabel(story: Pick<Story, 'category' | 'institution' |
     const shortUnit = unitRaw.match(/^([A-Za-z]+)\s*Unit/i)?.[1] || unitRaw;
     return shortUnit.length <= 7 ? shortUnit : shortUnit.slice(0, 6);
   }
-  return story.category === 'University' ? 'Uni' : '';
+  return story.category === 'University' || story.category === 'Abroad University' ? 'Uni' : '';
 }
 
 /**

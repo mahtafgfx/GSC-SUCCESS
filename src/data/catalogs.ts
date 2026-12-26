@@ -23,6 +23,7 @@ export const CATEGORY_FALLBACK_IMAGE: Record<StoryCategory, string> = {
   Medical: ASSETS.medicalEmblem,
   Engineering: ASSETS.engineeringArch,
   University: ASSETS.universityQuad,
+  'Abroad University': ASSETS.universityQuad,
   'Agriculture University': ASSETS.universityQuad,
   Other: ASSETS.aboutLibrary,
 };
@@ -170,6 +171,7 @@ export const ALL_INSTITUTIONS: string[] = Array.from(
 
 export function getInstitutionsByCategory(category: StoryCategory | 'all'): string[] {
   if (category === 'Medical') return [...MEDICAL_INSTITUTIONS];
+  if (category === 'Abroad University') return [];
   if (category === 'Agriculture University') return [...AGRICULTURE_UNIVERSITY_INSTITUTIONS];
   if (category === 'Engineering') return [...ENGINEERING_INSTITUTIONS];
   if (category === 'University') return [...UNIVERSITY_INSTITUTIONS];

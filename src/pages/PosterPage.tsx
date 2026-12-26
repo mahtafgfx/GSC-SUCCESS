@@ -25,6 +25,7 @@ import { ThemeSwatches } from '../components/poster/ThemeSwatches';
 const CATEGORY_OPTIONS: StoryCategory[] = [
   'Medical',
   'University',
+  'Abroad University',
   'Engineering',
   'Agriculture University',
 ];
