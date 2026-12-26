@@ -39,7 +39,17 @@ export function SeniorAdvicesPage() {
     let active = true;
     fetchPublishedStories(500)
       .then((publishedStories) => {
-        if (active) setStories(publishedStories.filter((story) => story.advice?.trim()));
+        if (active) {
+          setStories(
+            publishedStories
+              .filter((story) => story.advice?.trim())
+              .sort(
+                (a, b) =>
+                  (b.viewCount ?? 0) - (a.viewCount ?? 0) ||
+                  (b.publishedAt?.toMillis() ?? 0) - (a.publishedAt?.toMillis() ?? 0)
+              )
+          );
+        }
       })
       .catch(() => {
         if (active) setError(true);

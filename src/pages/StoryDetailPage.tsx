@@ -282,18 +282,6 @@ export function StoryDetailPage() {
                   </dd>
                 </div>
               )}
-              {(story.selfSubmitted || story.submittedByName?.trim()) && (
-                <div className="min-w-0">
-                  <dt className="text-[#9884BF]">
-                    {lang === 'bn' ? 'যুক্ত করেছেন' : 'Added by'}
-                  </dt>
-                  <dd className="mt-0.5 break-words text-base font-medium text-[#F5F0FF]">
-                    {story.selfSubmitted
-                      ? lang === 'bn' ? 'নিজেই' : 'Self'
-                      : story.submittedByName?.trim()}
-                  </dd>
-                </div>
-              )}
               {story.publicEmail?.trim() && (
                 <div className="col-span-2 min-w-0">
                   <dt className="text-[#9884BF]">{lang === 'bn' ? 'ইমেইল' : 'Email'}</dt>
@@ -325,6 +313,14 @@ export function StoryDetailPage() {
                 </div>
               )}
             </dl>
+            {(story.selfSubmitted || story.submittedByName?.trim()) && (
+              <p className="text-[11px] leading-tight text-[#9884BF]">
+                {lang === 'bn' ? 'যুক্ত করেছেন: ' : 'Added by: '}
+                {story.selfSubmitted
+                  ? lang === 'bn' ? 'শিক্ষার্থী নিজে জমা দিয়েছেন' : 'Submitted by the student'
+                  : story.submittedByName?.trim()}
+              </p>
+            )}
           </div>
         </div>
       </GlassCard>
