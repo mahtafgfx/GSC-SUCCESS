@@ -24,7 +24,7 @@ export const UNIVERSITY_TEMPLATE = {
     logoScale: {
       college: 0.9,
       page: 0.9,
-      gscPlanet: 0.8889,
+      gscPlanet: 0.8,
     },
     pageLogos: {
       'gsc-planet': { x: 0.2943, y: 0.2512, width: 0.4155, height: 0.5365 },
@@ -36,8 +36,8 @@ export const UNIVERSITY_TEMPLATE = {
     yellow: '#FFCC00',
     photoBlue: '#520DD1',
     photoBlueHighlight: '#520DD1',
-    photoOrange: '#520DD1',
-    photoOrangeHighlight: '#520DD1',
+    photoOrange: '#FFCC00',
+    photoOrangeHighlight: '#FFCC00',
     photoShadow: '#000000',
   },
   slots: {
