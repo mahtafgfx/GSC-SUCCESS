@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Globe, Plus, Trash2, Upload } from 'lucide-react';
-import { FIXED_COLLEGE } from '../../data/catalogs';
+import { FIXED_COLLEGE, getInstitutionsByCategory } from '../../data/catalogs';
+import { parseInstitutionImport } from '../../lib/institutionImport';
 import type { SiteSettings, StoryCategory } from '../../types';
 import { GlassCard } from '../ui/Primitives';
 
@@ -85,7 +86,7 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
   const [institutionsByCategory, setInstitutionsByCategory] = useState(
     settings.institutionsByCategory ?? {}
   );
-  const [importCategory, setImportCategory] = useState<StoryCategory>('University');
+  const [importCategory, setImportCategory] = useState<StoryCategory>('Private University');
   const [institutionImportText, setInstitutionImportText] = useState('');
   const [importMessage, setImportMessage] = useState('');
   const [units, setUnits] = useState(settings.units);
@@ -101,13 +102,14 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
   };
 
   const importInstitutions = () => {
-    const names = institutionImportText
-      .split(/\r?\n/)
-      .map((line) => line.split('\t', 1)[0].trim().replace(/\s+/g, ' '))
-      .filter((name) => name.length >= 2 && name.length <= 140);
     const existing = institutionsByCategory[importCategory] ?? [];
-    const existingNames = new Set(existing.map((name) => name.toLowerCase()));
-    const added = names.filter((name) => {
+    const candidates = parseInstitutionImport(institutionImportText);
+    const existingNames = new Set(
+      getInstitutionsByCategory(importCategory, institutionsByCategory).map((name) =>
+        name.toLowerCase()
+      )
+    );
+    const added = candidates.filter((name) => {
       const key = name.toLowerCase();
       if (existingNames.has(key)) return false;
       existingNames.add(key);
@@ -151,6 +153,11 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
 
   const showSettings = mode === 'all' || mode === 'settings';
   const showLists = mode === 'all' || mode === 'lists';
+  const categoryInstitutionList = getInstitutionsByCategory(
+    importCategory,
+    institutionsByCategory
+  );
+  const customInstitutionNames = new Set(institutionsByCategory[importCategory] ?? []);
 
   return (
     <div className="space-y-6">
@@ -277,13 +284,18 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
           <GlassCard className="p-5 space-y-3 lg:col-span-2">
             <h4 className="text-sm font-semibold text-[#F5F0FF]">Bulk import institutions</h4>
             <p className="text-xs text-[#9884BF]">
-              Paste one institution per line. Optional websites after a tab are ignored; only the institution name is saved. Click Save changes after importing.
+              Paste a table with SL, University, and Website columns, or one institution per line.
+              Website columns and serial numbers are ignored; only university names are saved. Click
+              Save changes after importing.
             </p>
             <label className="block">
               <span className="text-xs font-medium text-[#C6B6E8]">Category</span>
               <select
                 value={importCategory}
-                onChange={(e) => setImportCategory(e.target.value as StoryCategory)}
+                onChange={(e) => {
+                  setImportCategory(e.target.value as StoryCategory);
+                  setImportMessage('');
+                }}
                 className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
               >
                 <option value="Medical">Medical</option>
@@ -297,14 +309,18 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
             <textarea
               rows={5}
               value={institutionImportText}
-              onChange={(e) => setInstitutionImportText(e.target.value)}
+              onChange={(e) => {
+                setInstitutionImportText(e.target.value);
+                setImportMessage('');
+              }}
               placeholder={'North South University\twww.northsouth.edu\nNorth South University'}
               spellCheck={false}
               className="cosmic-input font-mono text-xs leading-relaxed"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="text-xs text-[#C6B6E8]">
-                {importMessage || `${(institutionsByCategory[importCategory] ?? []).length} custom names in this category.`}
+                {importMessage ||
+                  `${parseInstitutionImport(institutionImportText).length} name candidates · ${categoryInstitutionList.length} institutions in ${importCategory}.`}
               </p>
               <button
                 type="button"
@@ -315,6 +331,39 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
                 <Upload className="h-3.5 w-3.5" />
                 Import names
               </button>
+            </div>
+            <div className="max-h-60 overflow-y-auto divide-y divide-[#B794F6]/10 rounded-xl border border-[#B794F6]/15 px-3">
+              {categoryInstitutionList.length === 0 ? (
+                <p className="py-3 text-xs text-[#9884BF]">
+                  No institutions saved for {importCategory} yet.
+                </p>
+              ) : (
+                categoryInstitutionList.map((name) => (
+                  <div
+                    key={name}
+                    className="flex min-h-[42px] items-center justify-between gap-2 py-1 text-xs text-[#E8DCFF]"
+                  >
+                    <span>{name}</span>
+                    {customInstitutionNames.has(name) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInstitutionsByCategory({
+                            ...institutionsByCategory,
+                            [importCategory]: (institutionsByCategory[importCategory] ?? []).filter(
+                              (item) => item !== name
+                            ),
+                          })
+                        }
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9884BF] hover:bg-rose-500/10 hover:text-rose-300"
+                        aria-label={`Remove ${name} from ${importCategory}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </GlassCard>
         </div>
