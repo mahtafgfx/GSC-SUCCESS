@@ -81,7 +81,7 @@ export const UNIVERSITY_TEMPLATE = {
       minFontSize: 1,
     },
     name: {
-      x: 0.2800,
+      x: 0.2944,
       y: 0.6862,
       width: 0.4400,
       height: 0.0520,
