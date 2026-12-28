@@ -14,12 +14,12 @@ export interface UniversityTemplateSlot {
 }
 
 export const UNIVERSITY_TEMPLATE = {
-  imageUrl: '/assets/templates/university-blank.png',
+  imageUrl: '/assets/aistudio/university-blank.png',
   medicalImageUrl: '/assets/aistudio/Medical-blank.png',
   width: 1080,
   height: 1230,
   scale: 2,
-  admissionYearPrinted: true,
+  admissionYearPrinted: false,
   imageContent: {
     collegeLogo: { x: 0.1370, y: 0.0980, width: 0.7240, height: 0.8040 },
     logoScale: {
@@ -37,6 +37,8 @@ export const UNIVERSITY_TEMPLATE = {
     yellow: '#FFCC00',
     photoBlue: '#520DD1',
     photoBlueHighlight: '#520DD1',
+    medicalPhotoBlue: '#076248',
+    medicalPhotoBlueHighlight: '#076248',
     photoOrange: '#FFCC00',
     photoOrangeHighlight: '#FFCC00',
     photoShadow: '#000000',
@@ -53,6 +55,18 @@ export const UNIVERSITY_TEMPLATE = {
       color: '#FFFFFF',
       alignment: 'center',
       minFontSize: 18,
+    },
+    admissionYear: {
+      x: 0.0600,
+      y: 0.4810,
+      width: 0.2000,
+      height: 0.0650,
+      font: 'Inter, "Noto Sans Bengali", sans-serif',
+      fontSize: 74,
+      weight: 800,
+      color: '#FFFFFF',
+      alignment: 'center',
+      minFontSize: 54,
     },
     underline: {
       x: 0.3074,

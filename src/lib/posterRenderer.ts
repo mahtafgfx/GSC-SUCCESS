@@ -1503,6 +1503,14 @@ function drawUniversityPhoto(
   const y = frame.y + insetY;
   const width = frame.width - insetX * 2;
   const height = frame.height - insetY * 2;
+  const photoBlue =
+    story.category === 'Medical'
+      ? UNIVERSITY_TEMPLATE.colors.medicalPhotoBlue
+      : UNIVERSITY_TEMPLATE.colors.photoBlue;
+  const photoBlueHighlight =
+    story.category === 'Medical'
+      ? UNIVERSITY_TEMPLATE.colors.medicalPhotoBlueHighlight
+      : UNIVERSITY_TEMPLATE.colors.photoBlueHighlight;
 
   ctx.save();
   roundRect(ctx, frame.x, frame.y, frame.width, frame.height, radius);
@@ -1510,9 +1518,9 @@ function drawUniversityPhoto(
   ctx.shadowBlur = 20;
   ctx.shadowOffsetY = 8;
   const border = ctx.createLinearGradient(frame.x, frame.y, frame.x + frame.width, frame.y);
-  border.addColorStop(0, UNIVERSITY_TEMPLATE.colors.photoBlue);
-  border.addColorStop(0.38, UNIVERSITY_TEMPLATE.colors.photoBlue);
-  border.addColorStop(0.49, UNIVERSITY_TEMPLATE.colors.photoBlueHighlight);
+  border.addColorStop(0, photoBlue);
+  border.addColorStop(0.38, photoBlue);
+  border.addColorStop(0.49, photoBlueHighlight);
   border.addColorStop(0.5, UNIVERSITY_TEMPLATE.colors.photoOrangeHighlight);
   border.addColorStop(0.64, UNIVERSITY_TEMPLATE.colors.photoOrange);
   border.addColorStop(1, UNIVERSITY_TEMPLATE.colors.photoOrange);
@@ -1623,6 +1631,14 @@ async function renderUniversityPoster(
   ctx.fillRect(underline.x, underline.y, underline.width, underline.height + 2);
 
   fitSlotText(ctx, story.nameEn.toUpperCase(), slots.name, width * slots.name.width);
+  if (!UNIVERSITY_TEMPLATE.admissionYearPrinted) {
+    fitSlotText(
+      ctx,
+      String(story.admissionYear),
+      slots.admissionYear,
+      width * slots.admissionYear.width
+    );
+  }
   if (typeof story.meritPosition === 'number' && story.meritPosition > 0) {
     fitSlotText(
       ctx,
