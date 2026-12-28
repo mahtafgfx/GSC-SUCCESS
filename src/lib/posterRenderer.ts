@@ -882,7 +882,7 @@ export async function renderGroupPoster(
         c === 'Medical' ||
         c === 'University' ||
         c === 'Abroad University' ||
-        c === 'Agriculture University' ||
+        c === 'Private University' ||
         c === 'Engineering'
     ).length > 1;
 
@@ -1013,8 +1013,8 @@ export async function renderGroupPoster(
     abroadUniversity: options.allMatchingStories.filter(
       (s) => s.category === 'Abroad University'
     ).length,
-    agricultureUniversity: options.allMatchingStories.filter(
-      (s) => s.category === 'Agriculture University'
+    privateUniversity: options.allMatchingStories.filter(
+      (s) => s.category === 'Private University'
     ).length,
     Engineering: options.allMatchingStories.filter((s) => s.category === 'Engineering').length,
   };
@@ -1040,11 +1040,11 @@ export async function renderGroupPoster(
         : `Abroad University ${catCounts.abroadUniversity}`
     );
   }
-  if (catCounts.agricultureUniversity > 0) {
+  if (catCounts.privateUniversity > 0) {
     catParts.push(
       options.lang === 'bn'
-        ? `কৃষি বিশ্ববিদ্যালয় ${formatNumber(catCounts.agricultureUniversity, 'bn')}`
-        : `Agriculture University ${catCounts.agricultureUniversity}`
+        ? `বেসরকারি বিশ্ববিদ্যালয় ${formatNumber(catCounts.privateUniversity, 'bn')}`
+        : `Private University ${catCounts.privateUniversity}`
     );
   }
   if (catCounts.Engineering > 0) {

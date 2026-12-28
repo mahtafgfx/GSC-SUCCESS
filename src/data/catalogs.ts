@@ -24,7 +24,7 @@ export const CATEGORY_FALLBACK_IMAGE: Record<StoryCategory, string> = {
   Engineering: ASSETS.engineeringArch,
   University: ASSETS.universityQuad,
   'Abroad University': ASSETS.universityQuad,
-  'Agriculture University': ASSETS.universityQuad,
+  'Private University': ASSETS.universityQuad,
   Other: ASSETS.aboutLibrary,
 };
 
@@ -157,25 +157,38 @@ export const UNIVERSITY_INSTITUTIONS: readonly string[] = [
   'Thakurgaon University',
   'Lakshmipur Science & Technology University',
   'Narayanganj Science and Technology University',
+  ...AGRICULTURE_UNIVERSITY_INSTITUTIONS,
   'Shariatpur Agricultural University',
 ];
 
 export const ALL_INSTITUTIONS: string[] = Array.from(
   new Set([
     ...MEDICAL_INSTITUTIONS,
-    ...AGRICULTURE_UNIVERSITY_INSTITUTIONS,
     ...ENGINEERING_INSTITUTIONS,
     ...UNIVERSITY_INSTITUTIONS,
   ])
 );
 
-export function getInstitutionsByCategory(category: StoryCategory | 'all'): string[] {
-  if (category === 'Medical') return [...MEDICAL_INSTITUTIONS];
-  if (category === 'Abroad University') return [];
-  if (category === 'Agriculture University') return [...AGRICULTURE_UNIVERSITY_INSTITUTIONS];
-  if (category === 'Engineering') return [...ENGINEERING_INSTITUTIONS];
-  if (category === 'University') return [...UNIVERSITY_INSTITUTIONS];
-  return ALL_INSTITUTIONS;
+export function getInstitutionsByCategory(
+  category: StoryCategory | 'all',
+  institutionsByCategory?: Partial<Record<StoryCategory, string[]>>
+): string[] {
+  const defaults: Record<StoryCategory, readonly string[]> = {
+    Medical: MEDICAL_INSTITUTIONS,
+    University: UNIVERSITY_INSTITUTIONS,
+    'Abroad University': [],
+    'Private University': [],
+    Engineering: ENGINEERING_INSTITUTIONS,
+    Other: ALL_INSTITUTIONS,
+  };
+  if (category === 'all') {
+    return Array.from(
+      new Set([...ALL_INSTITUTIONS, ...Object.values(institutionsByCategory ?? {}).flat()])
+    );
+  }
+  return Array.from(
+    new Set([...defaults[category], ...(institutionsByCategory?.[category] ?? [])])
+  );
 }
 
 export const FIXED_COLLEGE = 'Government Science College';
@@ -186,6 +199,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   featuredLimitPerGroup: 10,
   years: [2026, 2025, 2024, 2023, 2022],
   institutions: ALL_INSTITUTIONS,
+  institutionsByCategory: {},
   units: [
     'MBBS',
     'BDS',

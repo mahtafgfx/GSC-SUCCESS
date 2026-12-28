@@ -30,7 +30,7 @@ const CATEGORY_OPTIONS: StoryCategory[] = [
   'University',
   'Abroad University',
   'Engineering',
-  'Agriculture University',
+  'Private University',
 ];
 const PER_PAGE_OPTIONS: { value: PosterPerPage; label: string }[] = [
   { value: 'auto', label: 'Auto' },

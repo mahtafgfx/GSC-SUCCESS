@@ -34,7 +34,7 @@ export const submissionSchema = z.object({
     'Medical',
     'University',
     'Abroad University',
-    'Agriculture University',
+    'Private University',
     'Engineering',
     'Other',
   ]),

@@ -49,10 +49,10 @@ function SliderCard({
       ? lang === 'bn'
         ? 'ভার্সিটি'
         : 'Versity'
-      : story.category === 'Agriculture University'
+      : story.category === 'Private University'
         ? lang === 'bn'
-          ? 'কৃষি'
-          : 'Agriculture'
+          ? 'প্রাইভেট'
+          : 'Private'
         : t.common.categories[story.category];
   const hscBatch =
     lang === 'bn'

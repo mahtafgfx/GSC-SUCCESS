@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Globe, Plus, Trash2 } from 'lucide-react';
+import { Globe, Plus, Trash2, Upload } from 'lucide-react';
 import { FIXED_COLLEGE } from '../../data/catalogs';
-import type { SiteSettings } from '../../types';
+import type { SiteSettings, StoryCategory } from '../../types';
 import { GlassCard } from '../ui/Primitives';
 
 interface AdminSettingsTabProps {
@@ -82,6 +82,12 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
   const [limitPerGroup, setLimitPerGroup] = useState(settings.featuredLimitPerGroup);
   const [siteDomain, setSiteDomain] = useState(settings.siteDomain || '');
   const [institutions, setInstitutions] = useState(settings.institutions);
+  const [institutionsByCategory, setInstitutionsByCategory] = useState(
+    settings.institutionsByCategory ?? {}
+  );
+  const [importCategory, setImportCategory] = useState<StoryCategory>('University');
+  const [institutionImportText, setInstitutionImportText] = useState('');
+  const [importMessage, setImportMessage] = useState('');
   const [units, setUnits] = useState(settings.units);
   const [years, setYears] = useState<number[]>(settings.years);
   const [newYear, setNewYear] = useState('');
@@ -94,6 +100,37 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
     setNewYear('');
   };
 
+  const importInstitutions = () => {
+    const names = institutionImportText
+      .split(/\r?\n/)
+      .map((line) => line.split('\t', 1)[0].trim().replace(/\s+/g, ' '))
+      .filter((name) => name.length >= 2 && name.length <= 140);
+    const existing = institutionsByCategory[importCategory] ?? [];
+    const existingNames = new Set(existing.map((name) => name.toLowerCase()));
+    const added = names.filter((name) => {
+      const key = name.toLowerCase();
+      if (existingNames.has(key)) return false;
+      existingNames.add(key);
+      return true;
+    }).slice(0, Math.max(0, 300 - existing.length));
+
+    if (added.length === 0) {
+      setImportMessage(
+        existing.length >= 300
+          ? 'This category has reached the 300-institution limit.'
+          : 'No valid new institution names found to import.'
+      );
+      return;
+    }
+
+    setInstitutionsByCategory({
+      ...institutionsByCategory,
+      [importCategory]: [...existing, ...added],
+    });
+    setInstitutionImportText('');
+    setImportMessage(`Added ${added.length} institution name${added.length === 1 ? '' : 's'} to ${importCategory}.`);
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -102,6 +139,7 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
         featuredLimitPerGroup: limitPerGroup,
         siteDomain: siteDomain.trim(),
         institutions,
+        institutionsByCategory,
         units,
         colleges: [FIXED_COLLEGE],
         years,
@@ -236,6 +274,49 @@ export function AdminSettingsTab({ settings, mode = 'all', onSave }: AdminSettin
             placeholder="Add unit name"
             onChange={setUnits}
           />
+          <GlassCard className="p-5 space-y-3 lg:col-span-2">
+            <h4 className="text-sm font-semibold text-[#F5F0FF]">Bulk import institutions</h4>
+            <p className="text-xs text-[#9884BF]">
+              Paste one institution per line. Optional websites after a tab are ignored; only the institution name is saved. Click Save changes after importing.
+            </p>
+            <label className="block">
+              <span className="text-xs font-medium text-[#C6B6E8]">Category</span>
+              <select
+                value={importCategory}
+                onChange={(e) => setImportCategory(e.target.value as StoryCategory)}
+                className="cosmic-input mt-1 min-h-[44px] text-base sm:text-sm"
+              >
+                <option value="Medical">Medical</option>
+                <option value="University">University</option>
+                <option value="Abroad University">Abroad University</option>
+                <option value="Private University">Private University</option>
+                <option value="Engineering">Engineering</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <textarea
+              rows={5}
+              value={institutionImportText}
+              onChange={(e) => setInstitutionImportText(e.target.value)}
+              placeholder={'North South University\twww.northsouth.edu\nNorth South University'}
+              spellCheck={false}
+              className="cosmic-input font-mono text-xs leading-relaxed"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="text-xs text-[#C6B6E8]">
+                {importMessage || `${(institutionsByCategory[importCategory] ?? []).length} custom names in this category.`}
+              </p>
+              <button
+                type="button"
+                onClick={importInstitutions}
+                disabled={!institutionImportText.trim()}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#B794F6] px-4 py-2 text-xs font-semibold text-[#14062B] hover:bg-[#D3BCFF] disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Import names
+              </button>
+            </div>
+          </GlassCard>
         </div>
       )}
     </div>

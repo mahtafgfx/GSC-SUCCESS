@@ -406,7 +406,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
                 <option value="Medical" className="bg-[#1A0B33]">Medical</option>
                 <option value="University" className="bg-[#1A0B33]">University</option>
                 <option value="Abroad University" className="bg-[#1A0B33]">Abroad University</option>
-                <option value="Agriculture University" className="bg-[#1A0B33]">Agriculture University</option>
+                <option value="Private University" className="bg-[#1A0B33]">Private University</option>
                 <option value="Engineering" className="bg-[#1A0B33]">Engineering</option>
                 <option value="Other" className="bg-[#1A0B33]">Other</option>
               </select>
@@ -450,7 +450,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
                     className="cosmic-input mt-1 min-h-[44px] py-2 text-base sm:text-sm"
                   />
                   <datalist id="admin-institutions-catalog">
-                    {getInstitutionsByCategory(category).map((inst) => (
+                    {getInstitutionsByCategory(category, settings.institutionsByCategory).map((inst) => (
                       <option key={inst} value={inst} />
                     ))}
                   </datalist>

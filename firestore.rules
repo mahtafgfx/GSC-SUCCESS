@@ -67,7 +67,7 @@ service cloud.firestore {
         'Medical',
         'University',
         'Abroad University',
-        'Agriculture University',
+        'Private University',
         'Engineering',
         'Other'
       ];
@@ -174,17 +174,41 @@ service cloud.firestore {
         );
     }
 
+    function isValidInstitutionOptions(options, key) {
+      return !(key in options)
+        || (options[key] is list
+          && options[key].size() <= 300
+          && (options[key].size() == 0 || options[key][0] is string));
+    }
+
+    function isValidInstitutionsByCategory(data) {
+      return !('institutionsByCategory' in data)
+        || (data.institutionsByCategory is map
+          && data.institutionsByCategory.keys().hasOnly([
+            'Medical', 'University', 'Abroad University', 'Private University',
+            'Engineering', 'Other'
+          ])
+          && isValidInstitutionOptions(data.institutionsByCategory, 'Medical')
+          && isValidInstitutionOptions(data.institutionsByCategory, 'University')
+          && isValidInstitutionOptions(data.institutionsByCategory, 'Abroad University')
+          && isValidInstitutionOptions(data.institutionsByCategory, 'Private University')
+          && isValidInstitutionOptions(data.institutionsByCategory, 'Engineering')
+          && isValidInstitutionOptions(data.institutionsByCategory, 'Other'));
+    }
+
     function isValidSettings(data) {
       return data.keys().hasAll([
           'featuredYear', 'featuredLimitPerGroup', 'institutions', 'units', 'years'
         ])
         && data.keys().hasOnly([
-          'featuredYear', 'featuredLimitPerGroup', 'institutions', 'units', 'colleges', 'years', 'siteDomain', 'updatedAt'
+          'featuredYear', 'featuredLimitPerGroup', 'institutions', 'institutionsByCategory',
+          'units', 'colleges', 'years', 'siteDomain', 'updatedAt'
         ])
         && data.featuredYear is int && data.featuredYear >= 2000 && data.featuredYear <= 2040
         && data.featuredLimitPerGroup is int && data.featuredLimitPerGroup >= 1 && data.featuredLimitPerGroup <= 50
         && data.institutions is list && data.institutions.size() <= 200
         && (data.institutions.size() == 0 || data.institutions[0] is string)
+        && isValidInstitutionsByCategory(data)
         && data.units is list && data.units.size() <= 100
         && (data.units.size() == 0 || data.units[0] is string)
         && (!('colleges' in data) || (data.colleges is list && data.colleges.size() <= 300 && (data.colleges.size() == 0 || data.colleges[0] is string)))

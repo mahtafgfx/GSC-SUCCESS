@@ -101,8 +101,8 @@ export function HomePage() {
     const medical = stories.filter((s) => s.category === 'Medical').length;
     const university = stories.filter((s) => s.category === 'University').length;
     const abroadUniversity = stories.filter((s) => s.category === 'Abroad University').length;
-    const agricultureUniversity = stories.filter(
-      (s) => s.category === 'Agriculture University'
+    const privateUniversity = stories.filter(
+      (s) => s.category === 'Private University'
     ).length;
     const engineering = stories.filter((s) => s.category === 'Engineering').length;
     return {
@@ -110,7 +110,7 @@ export function HomePage() {
       medical,
       university,
       abroadUniversity,
-      agricultureUniversity,
+      privateUniversity,
       engineering,
     };
   }, [stories]);
@@ -219,7 +219,7 @@ export function HomePage() {
             { label: t.stats.medical, value: metrics.medical, accent: 'from-[#D3BCFF] to-[#B794F6]' },
             { label: t.stats.university, value: metrics.university, accent: 'from-[#B794F6] to-[#9061E0]' },
             { label: t.common.categories['Abroad University'], value: metrics.abroadUniversity, accent: 'from-[#9061E0] to-[#B794F6]' },
-            { label: t.common.categories['Agriculture University'], value: metrics.agricultureUniversity, accent: 'from-[#9D7DD8] to-[#B794F6]' },
+            { label: t.common.categories['Private University'], value: metrics.privateUniversity, accent: 'from-[#9D7DD8] to-[#B794F6]' },
             { label: t.stats.engineering, value: metrics.engineering, accent: 'from-[#9061E0] to-[#6A3FB5]' },
           ].map((item, idx) => (
             <div

@@ -37,7 +37,20 @@ import type {
   SubmissionStatus,
   VisitDay,
 } from '../types';
+import type { StoryCategory } from '../types';
 import type { ReportFormValues, SubmissionFormValues } from './validation';
+
+function normalizeLegacyCategory<T extends { category: string }>(
+  record: T
+): Omit<T, 'category'> & { category: StoryCategory } {
+  return {
+    ...record,
+    category:
+      record.category === 'Agriculture University'
+        ? 'Private University'
+        : (record.category as StoryCategory),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Public Reads
@@ -51,6 +64,7 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
     return {
       featuredYear: data.featuredYear ?? DEFAULT_SETTINGS.featuredYear,
       featuredLimitPerGroup: data.featuredLimitPerGroup ?? DEFAULT_SETTINGS.featuredLimitPerGroup,
+      institutionsByCategory: data.institutionsByCategory ?? {},
       institutions:
         Array.isArray(data.institutions) && data.institutions.length > 0
           ? data.institutions
@@ -81,7 +95,9 @@ export async function fetchPublishedStories(maxCount = 500): Promise<Story[]> {
       limit(maxCount)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Story, 'id'>) }));
+    return snap.docs.map((d) =>
+      normalizeLegacyCategory({ id: d.id, ...(d.data() as Omit<Story, 'id'>) })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -92,7 +108,7 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
   try {
     const snap = await getDoc(doc(db, 'stories', id));
     if (!snap.exists()) return null;
-    return { id: snap.id, ...(snap.data() as Omit<Story, 'id'>) };
+    return normalizeLegacyCategory({ id: snap.id, ...(snap.data() as Omit<Story, 'id'>) });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
@@ -376,7 +392,9 @@ export async function fetchAllSubmissions(maxCount = 400): Promise<Submission[]>
   try {
     const q = query(collection(db, path), orderBy('submittedAt', 'desc'), limit(maxCount));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Submission, 'id'>) }));
+    return snap.docs.map((d) =>
+      normalizeLegacyCategory({ id: d.id, ...(d.data() as Omit<Submission, 'id'>) })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -387,7 +405,9 @@ export async function fetchAllAdminStories(maxCount = 400): Promise<Story[]> {
   try {
     const q = query(collection(db, path), orderBy('publishedAt', 'desc'), limit(maxCount));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Story, 'id'>) }));
+    return snap.docs.map((d) =>
+      normalizeLegacyCategory({ id: d.id, ...(d.data() as Omit<Story, 'id'>) })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -421,6 +441,7 @@ export async function saveSiteSettings(settings: Omit<SiteSettings, 'updatedAt'>
       featuredYear: Number(settings.featuredYear),
       featuredLimitPerGroup: Number(settings.featuredLimitPerGroup),
       institutions: settings.institutions,
+      institutionsByCategory: settings.institutionsByCategory ?? {},
       units: settings.units,
       colleges: [FIXED_COLLEGE],
       years: settings.years.map(Number).sort((a, b) => b - a),

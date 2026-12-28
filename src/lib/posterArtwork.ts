@@ -431,7 +431,7 @@ export function drawCategoryBackgroundArtwork(
 
   const normalizedCategories = new Set(
     categories.map((category) =>
-      category === 'Agriculture University' || category === 'Abroad University'
+      category === 'Private University' || category === 'Abroad University'
         ? 'University'
         : category
     )
@@ -451,7 +451,7 @@ export function drawCategoryBackgroundArtwork(
 
   if (
     categories.includes('University') ||
-    categories.includes('Agriculture University')
+    categories.includes('Private University')
   ) {
     ctx.strokeStyle = strokePrimary;
     ctx.lineWidth = 3;
@@ -481,7 +481,7 @@ export function drawCategoryIconRow(
   const iconCategories: ('Medical' | 'Engineering' | 'University')[] = [];
   for (const category of categories) {
     const iconCategory =
-      category === 'Agriculture University' || category === 'Abroad University'
+      category === 'Private University' || category === 'Abroad University'
         ? 'University'
         : category;
     if (

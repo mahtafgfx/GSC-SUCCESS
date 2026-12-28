@@ -53,7 +53,7 @@ export function StatisticsPage() {
         Medical: number;
         University: number;
         'Abroad University': number;
-        'Agriculture University': number;
+        'Private University': number;
         Engineering: number;
         Other: number;
       }
@@ -64,7 +64,7 @@ export function StatisticsPage() {
         Medical: 0,
         University: 0,
         'Abroad University': 0,
-        'Agriculture University': 0,
+        'Private University': 0,
         Engineering: 0,
         Other: 0,
       };
@@ -79,7 +79,7 @@ export function StatisticsPage() {
       { key: 'Medical', name: t.common.categories.Medical, value: stories.filter((s) => s.category === 'Medical').length },
       { key: 'University', name: t.common.categories.University, value: stories.filter((s) => s.category === 'University').length },
       { key: 'Abroad University', name: t.common.categories['Abroad University'], value: stories.filter((s) => s.category === 'Abroad University').length },
-      { key: 'Agriculture University', name: t.common.categories['Agriculture University'], value: stories.filter((s) => s.category === 'Agriculture University').length },
+      { key: 'Private University', name: t.common.categories['Private University'], value: stories.filter((s) => s.category === 'Private University').length },
       { key: 'Engineering', name: t.common.categories.Engineering, value: stories.filter((s) => s.category === 'Engineering').length },
       { key: 'Other', name: t.common.categories.Other, value: stories.filter((s) => s.category === 'Other').length },
     ];
@@ -191,7 +191,7 @@ export function StatisticsPage() {
                     <Bar dataKey="Medical" stackId="a" fill="#D3BCFF" radius={[0, 0, 0, 0]} />
                     <Bar dataKey="University" stackId="a" fill="#B794F6" />
                     <Bar dataKey="Abroad University" stackId="a" fill="#7F6AD6" />
-                    <Bar dataKey="Agriculture University" stackId="a" fill="#9D7DD8" />
+                    <Bar dataKey="Private University" stackId="a" fill="#9D7DD8" />
                     <Bar dataKey="Engineering" stackId="a" fill="#9061E0" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

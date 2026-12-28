@@ -32,7 +32,7 @@ const CATEGORY_CHIPS: { value: string; labelEn: string; labelBn: string }[] = [
   { value: 'Medical', labelEn: 'Medical', labelBn: 'মেডিকেল' },
   { value: 'University', labelEn: 'University', labelBn: 'বিশ্ববিদ্যালয়' },
   { value: 'Abroad University', labelEn: 'Abroad University', labelBn: 'বিদেশি বিশ্ববিদ্যালয়' },
-  { value: 'Agriculture University', labelEn: 'Agriculture University', labelBn: 'কৃষি বিশ্ববিদ্যালয়' },
+  { value: 'Private University', labelEn: 'Private University', labelBn: 'বেসরকারি বিশ্ববিদ্যালয়' },
   { value: 'Engineering', labelEn: 'Engineering', labelBn: 'ইঞ্জিনিয়ারিং' },
 ];
 
@@ -182,18 +182,21 @@ export function StoriesPage() {
   const availableInstitutions = useMemo(() => {
     const activeCat = sheetOpen ? draftCategory : category;
     if (activeCat !== 'all') {
-      const catList = getInstitutionsByCategory(activeCat as StoryCategory);
+      const catList = getInstitutionsByCategory(
+        activeCat as StoryCategory,
+        settings.institutionsByCategory
+      );
       const fromStories = stories
         .filter((s) => s.category === (activeCat as StoryCategory))
         .map((s) => s.institution);
       return [...new Set([...catList, ...fromStories])];
     }
     const set = new Set<string>([
-      ...getInstitutionsByCategory('all'),
+      ...getInstitutionsByCategory('all', settings.institutionsByCategory),
       ...stories.map((s) => s.institution),
     ]);
     return [...set];
-  }, [stories, category, draftCategory, sheetOpen]);
+  }, [stories, category, draftCategory, sheetOpen, settings.institutionsByCategory]);
 
   const availableYears = useMemo(() => {
     const set = new Set<number>([...settings.years, ...stories.map((s) => s.admissionYear)]);
@@ -459,8 +462,8 @@ export function StoriesPage() {
             <option value="Abroad University" className="bg-[#1A0B33]">
               {t.common.categories['Abroad University']}
             </option>
-            <option value="Agriculture University" className="bg-[#1A0B33]">
-              {t.common.categories['Agriculture University']}
+            <option value="Private University" className="bg-[#1A0B33]">
+              {t.common.categories['Private University']}
             </option>
             <option value="Engineering" className="bg-[#1A0B33]">
               {t.common.categories.Engineering}
@@ -670,7 +673,7 @@ export function StoriesPage() {
                     <option value="Medical" className="bg-[#1A0B33]">{t.common.categories.Medical}</option>
                     <option value="University" className="bg-[#1A0B33]">{t.common.categories.University}</option>
                     <option value="Abroad University" className="bg-[#1A0B33]">{t.common.categories['Abroad University']}</option>
-                    <option value="Agriculture University" className="bg-[#1A0B33]">{t.common.categories['Agriculture University']}</option>
+                    <option value="Private University" className="bg-[#1A0B33]">{t.common.categories['Private University']}</option>
                     <option value="Engineering" className="bg-[#1A0B33]">{t.common.categories.Engineering}</option>
                     <option value="Other" className="bg-[#1A0B33]">{t.common.categories.Other}</option>
                   </select>

@@ -121,8 +121,8 @@ export function selectFeaturedStories(
       limit
     ),
     selectByExamAndUnit(
-      eligible.filter((story) => story.category === 'Agriculture University'),
-      'Agriculture University',
+      eligible.filter((story) => story.category === 'Private University'),
+      'Private University',
       limit
     ),
   ];

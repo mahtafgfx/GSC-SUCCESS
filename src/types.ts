@@ -4,7 +4,7 @@ export type StoryCategory =
   | 'Medical'
   | 'University'
   | 'Abroad University'
-  | 'Agriculture University'
+  | 'Private University'
   | 'Engineering'
   | 'Other';
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected' | 'deleted';
@@ -75,6 +75,7 @@ export interface SiteSettings {
   featuredYear: number;
   featuredLimitPerGroup: number;
   institutions: string[];
+  institutionsByCategory?: Partial<Record<StoryCategory, string[]>>;
   units: string[];
   colleges: string[];
   years: number[];

@@ -10,7 +10,7 @@ export interface YearStatRow {
   Medical: number;
   University: number;
   'Abroad University': number;
-  'Agriculture University': number;
+  'Private University': number;
   Engineering: number;
   Other: number;
 }
@@ -20,7 +20,7 @@ export interface CategoryStatItem {
     | 'Medical'
     | 'University'
     | 'Abroad University'
-    | 'Agriculture University'
+    | 'Private University'
     | 'Engineering'
     | 'Other';
   name: string;
@@ -42,7 +42,7 @@ export interface StatisticsExportData {
     | 'Medical'
     | 'University'
     | 'Abroad University'
-    | 'Agriculture University'
+    | 'Private University'
     | 'Engineering'
     | 'Other',
     string
@@ -55,7 +55,7 @@ const CATEGORY_COLORS: Record<
   | 'Medical'
   | 'University'
   | 'Abroad University'
-  | 'Agriculture University'
+  | 'Private University'
   | 'Engineering'
   | 'Other',
   string
@@ -63,7 +63,7 @@ const CATEGORY_COLORS: Record<
   Medical: '#D3BCFF',
   University: '#B794F6',
   'Abroad University': '#7F6AD6',
-  'Agriculture University': '#9D7DD8',
+  'Private University': '#9D7DD8',
   Engineering: '#9061E0',
   Other: '#6A3FB5',
 };
@@ -270,7 +270,7 @@ function drawYearBarChart(
     | 'Medical'
     | 'University'
     | 'Abroad University'
-    | 'Agriculture University'
+    | 'Private University'
     | 'Engineering'
     | 'Other'
   > = [
@@ -279,8 +279,8 @@ function drawYearBarChart(
     ...(byYear.some((r) => r['Abroad University'] > 0)
       ? (['Abroad University'] as const)
       : []),
-    ...(byYear.some((r) => r['Agriculture University'] > 0)
-      ? (['Agriculture University'] as const)
+    ...(byYear.some((r) => r['Private University'] > 0)
+      ? (['Private University'] as const)
       : []),
     'Engineering',
     ...(byYear.some((r) => r.Other > 0) ? (['Other'] as const) : []),
@@ -313,7 +313,7 @@ function drawYearBarChart(
       r.Medical +
       r.University +
       r['Abroad University'] +
-      r['Agriculture University'] +
+      r['Private University'] +
       r.Engineering +
       r.Other
   );
@@ -351,7 +351,7 @@ function drawYearBarChart(
       row.Medical +
       row.University +
       row['Abroad University'] +
-      row['Agriculture University'] +
+      row['Private University'] +
       row.Engineering +
       row.Other;
 
@@ -541,8 +541,8 @@ function drawKpiStrip(
       color: '#7F6AD6',
     },
     {
-      label: categoryLabels['Agriculture University'],
-      value: countOf('Agriculture University'),
+      label: categoryLabels['Private University'],
+      value: countOf('Private University'),
       color: '#9D7DD8',
     },
     { label: categoryLabels.Engineering, value: countOf('Engineering'), color: '#9061E0' },
