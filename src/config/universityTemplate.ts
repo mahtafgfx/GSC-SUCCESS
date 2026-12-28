@@ -21,6 +21,11 @@ export const UNIVERSITY_TEMPLATE = {
   admissionYearPrinted: true,
   imageContent: {
     collegeLogo: { x: 0.1370, y: 0.0980, width: 0.7240, height: 0.8040 },
+    logoScale: {
+      college: 0.9,
+      page: 0.9,
+      gscPlanet: 0.8889,
+    },
     pageLogos: {
       'gsc-planet': { x: 0.2943, y: 0.2512, width: 0.4155, height: 0.5365 },
       'gscian-system': { x: 0.1670, y: 0.1914, width: 0.6689, height: 0.6689 },
@@ -29,10 +34,10 @@ export const UNIVERSITY_TEMPLATE = {
   },
   colors: {
     yellow: '#FFCC00',
-    photoBlue: '#2D67CB',
-    photoBlueHighlight: '#3F9CF9',
-    photoOrange: '#BF5F48',
-    photoOrangeHighlight: '#E57B48',
+    photoBlue: '#520DD1',
+    photoBlueHighlight: '#520DD1',
+    photoOrange: '#520DD1',
+    photoOrangeHighlight: '#520DD1',
     photoShadow: '#000000',
   },
   slots: {
@@ -122,7 +127,7 @@ export const UNIVERSITY_TEMPLATE = {
     },
     pageLogo: {
       x: 0.7580,
-      y: 0.0570,
+      y: 0.0470,
       width: 0.1660,
       height: 0.1880,
       font: 'Inter, "Noto Sans Bengali", sans-serif',
@@ -134,7 +139,7 @@ export const UNIVERSITY_TEMPLATE = {
     },
     collegeLogo: {
       x: 0.0740,
-      y: 0.0570,
+      y: 0.0470,
       width: 0.1200,
       height: 0.1400,
       font: 'Inter, "Noto Sans Bengali", sans-serif',

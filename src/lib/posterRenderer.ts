@@ -1420,15 +1420,18 @@ function drawImageContentInSlot(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
   sourceBounds: { x: number; y: number; width: number; height: number },
-  slot: UniversityTemplateSlot
+  slot: UniversityTemplateSlot,
+  scale = 1
 ) {
   if (!img) return;
   const bounds = slotPixels(slot);
+  const targetWidth = bounds.width * scale;
+  const targetHeight = bounds.height * scale;
   const sx = sourceBounds.x * img.naturalWidth;
   const sy = sourceBounds.y * img.naturalHeight;
   const sw = sourceBounds.width * img.naturalWidth;
   const sh = sourceBounds.height * img.naturalHeight;
-  const fitScale = Math.min(bounds.width / sw, bounds.height / sh);
+  const fitScale = Math.min(targetWidth / sw, targetHeight / sh);
   const width = sw * fitScale;
   const height = sh * fitScale;
   ctx.drawImage(
@@ -1648,14 +1651,21 @@ async function renderUniversityPoster(
     ctx,
     collegeLogo,
     UNIVERSITY_TEMPLATE.imageContent.collegeLogo,
-    slots.collegeLogo
+    slots.collegeLogo,
+    UNIVERSITY_TEMPLATE.imageContent.logoScale.college
   );
   if (options.pageLogo !== 'none' && pageLogo) {
+    const logoScale =
+      options.pageLogo === 'gsc-planet'
+        ? UNIVERSITY_TEMPLATE.imageContent.logoScale.page *
+          UNIVERSITY_TEMPLATE.imageContent.logoScale.gscPlanet
+        : UNIVERSITY_TEMPLATE.imageContent.logoScale.page;
     drawImageContentInSlot(
       ctx,
       pageLogo,
       UNIVERSITY_TEMPLATE.imageContent.pageLogos[options.pageLogo],
-      slots.pageLogo
+      slots.pageLogo,
+      logoScale
     );
   }
   if (options.debug) drawUniversityDebug(ctx);
