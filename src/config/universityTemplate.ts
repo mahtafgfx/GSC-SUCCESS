@@ -15,6 +15,7 @@ export interface UniversityTemplateSlot {
 
 export const UNIVERSITY_TEMPLATE = {
   imageUrl: '/assets/templates/university-blank.png',
+  medicalImageUrl: '/assets/aistudio/Medical-blank.png',
   width: 1080,
   height: 1230,
   scale: 2,

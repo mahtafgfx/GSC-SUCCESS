@@ -828,10 +828,9 @@ export async function renderGroupPoster(
   if (options.template === 'university-custom') {
     if (
       options.layoutCount !== 1 ||
-      options.stories.length !== 1 ||
-      options.stories[0].category !== 'University'
+      options.stories.length !== 1
     ) {
-      throw new Error('Custom Template requires exactly one University student per page.');
+      throw new Error('Custom Template requires exactly one student per page.');
     }
     await renderUniversityPoster(canvas, options.stories[0], {
       pageLogo: options.pageLogo ?? 'none',
@@ -1116,9 +1115,6 @@ export async function renderIndividualCard(
   }
 ): Promise<void> {
   if (options.template === 'university-custom') {
-    if (story.category !== 'University') {
-      throw new Error('Custom Template is only available for University students.');
-    }
     await renderUniversityPoster(canvas, story, { pageLogo: 'none', debug: false });
     return;
   }
@@ -1591,7 +1587,9 @@ async function renderUniversityPoster(
 ): Promise<void> {
   await waitForFonts();
   const imageUrls = [
-    UNIVERSITY_TEMPLATE.imageUrl,
+    story.category === 'Medical'
+      ? UNIVERSITY_TEMPLATE.medicalImageUrl
+      : UNIVERSITY_TEMPLATE.imageUrl,
     COLLEGE_LOGO_URL,
     story.photoUrl ? getPosterImageUrl(story.photoUrl, 920, 920) : '',
     options.pageLogo === 'none' ? '' : PAGE_LOGO_ASSETS[options.pageLogo],
@@ -1600,7 +1598,11 @@ async function renderUniversityPoster(
     imageUrls.map((url) => loadImage(url, /^https?:\/\//i.test(url)))
   );
   if (!templateImg) {
-    throw new Error(`Could not load local university template: ${UNIVERSITY_TEMPLATE.imageUrl}`);
+    const templateUrl =
+      story.category === 'Medical'
+        ? UNIVERSITY_TEMPLATE.medicalImageUrl
+        : UNIVERSITY_TEMPLATE.imageUrl;
+    throw new Error(`Could not load local poster template: ${templateUrl}`);
   }
 
   const width = UNIVERSITY_TEMPLATE.width;

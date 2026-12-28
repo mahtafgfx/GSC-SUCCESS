@@ -60,27 +60,25 @@ export function PosterPage() {
   const [pageIndex, setPageIndex] = useState(0);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState<'none' | 'current' | 'all'>('none');
+  const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
   const [openSections, setOpenSections] = useState({
     data: true,
     layout: true,
   });
-  const isUniversitySingle =
-    selectedCategories.length === 1 &&
-    selectedCategories[0] === 'University' &&
-    perPage === 1;
+  const isSingleStudentPage = perPage === 1;
   const debug =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('debug') === '1';
 
   useEffect(() => {
-    if (isUniversitySingle) {
+    if (isSingleStudentPage) {
       setTemplate('university-custom');
     } else {
       setTemplate((current) =>
         current === 'university-custom' ? 'clean-light' : current
       );
     }
-  }, [isUniversitySingle]);
+  }, [isSingleStudentPage]);
 
   const toggleSection = (key: keyof typeof openSections) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -516,7 +514,7 @@ export function PosterPage() {
           <ThemeSwatches
             value={template}
             onChange={setTemplate}
-            showUniversityTemplate={isUniversitySingle}
+            showUniversityTemplate={isSingleStudentPage}
           />
           {template === 'university-custom' && (
             <div className="mt-3">
@@ -526,29 +524,44 @@ export function PosterPage() {
         </GlassCard>
 
         <div className="order-4 flex min-w-0 flex-col gap-3 lg:order-3 lg:col-start-1 lg:row-start-3 lg:col-span-4">
-          <div className="flex w-full items-center justify-center gap-2.5">
+          <div className="relative flex w-full items-center justify-center gap-2.5">
             <button
               type="button"
               disabled={pages.length === 0 || exporting !== 'none' || rendering}
-              onClick={() => handleDownloadCurrent(2)}
+              onClick={() => setQualityMenuOpen((open) => !open)}
               className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-4 py-2.5 text-sm font-bold text-[#14062B] shadow-[0_0_24px_-6px_rgba(183,148,246,0.72)] hover:from-[#DFCEFF] hover:to-[#A47BF0] disabled:opacity-50 transition-colors whitespace-nowrap"
             >
               <Download className="h-4 w-4 shrink-0" />
-              <span>
-                {exporting === 'current'
-                  ? 'Generating...'
-                  : `2× PNG${pages.length > 1 ? ` p.${safePageIndex + 1}` : ''}`}
-              </span>
+              <span>{exporting === 'current' ? 'Generating...' : `Download P.${safePageIndex + 1}`}</span>
             </button>
-            <button
-              type="button"
-              disabled={pages.length === 0 || exporting !== 'none' || rendering}
-              onClick={() => handleDownloadCurrent(1)}
-              className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-[#B794F6]/30 bg-[#1A0B33] px-3 py-2.5 text-xs font-semibold text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors whitespace-nowrap"
-            >
-              <Download className="h-4 w-4 shrink-0" />
-              <span>{exporting === 'current' ? 'Generating...' : '1× PNG'}</span>
-            </button>
+            {qualityMenuOpen && (
+              <div
+                role="group"
+                aria-label="Download quality"
+                className="absolute bottom-full left-0 z-20 mb-2 flex w-full flex-col gap-1 rounded-xl border border-[#B794F6]/30 bg-[#1A0B33] p-2 shadow-xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQualityMenuOpen(false);
+                    void handleDownloadCurrent(1);
+                  }}
+                  className="min-h-[42px] rounded-lg px-3 text-left text-sm text-[#E8DCFF] hover:bg-[#2A1450]"
+                >
+                  Original Quality
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQualityMenuOpen(false);
+                    void handleDownloadCurrent(2);
+                  }}
+                  className="min-h-[42px] rounded-lg px-3 text-left text-sm text-[#E8DCFF] hover:bg-[#2A1450]"
+                >
+                  2× Quality
+                </button>
+              </div>
+            )}
             <button
               type="button"
               disabled={pages.length === 0}

@@ -20,7 +20,7 @@ export function IndividualCardModal({
   const t = getCopy(lang);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState<PosterSize>('portrait');
-  const [template, setTemplate] = useState<PosterTemplate>('clean-light');
+  const [template, setTemplate] = useState<PosterTemplate>('university-custom');
   const [siteDomain, setSiteDomain] = useState<string>('');
   const [rendering, setRendering] = useState(false);
 
@@ -127,27 +127,35 @@ export function IndividualCardModal({
           <div className="md:col-span-5 space-y-5">
             <div>
               <p className="text-xs font-medium text-[#C6B6E8] mb-2">{t.poster.size}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {(['portrait', 'square'] as PosterSize[]).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setSize(opt)}
-                    className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors border ${
-                      size === opt
-                        ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
-                        : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
-                    }`}
-                  >
-                    {opt === 'portrait' ? t.poster.portrait : t.poster.square}
-                  </button>
-                ))}
-              </div>
+              {template === 'university-custom' ? (
+                <p className="text-xs text-[#C6B6E8]">1080 × 1230 (template size)</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {(['portrait', 'square'] as PosterSize[]).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setSize(opt)}
+                      className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors border ${
+                        size === opt
+                          ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
+                          : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
+                      }`}
+                    >
+                      {opt === 'portrait' ? t.poster.portrait : t.poster.square}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
               <p className="text-xs font-medium text-[#C6B6E8] mb-2">{t.poster.style}</p>
-              <ThemeSwatches value={template} onChange={setTemplate} />
+              <ThemeSwatches
+                value={template}
+                onChange={setTemplate}
+                showUniversityTemplate
+              />
             </div>
 
             <div className="flex flex-col gap-2.5 pt-2">
