@@ -4,9 +4,11 @@ import { POSTER_THEME_OPTIONS } from '../../lib/posterRenderer';
 export function ThemeSwatches({
   value,
   onChange,
+  showUniversityTemplate = false,
 }: {
   value: PosterTemplate;
   onChange: (template: PosterTemplate) => void;
+  showUniversityTemplate?: boolean;
 }) {
   return (
     <div
@@ -14,7 +16,9 @@ export function ThemeSwatches({
       aria-label="Poster theme"
       className="flex gap-2 overflow-x-auto overscroll-x-contain pb-2"
     >
-      {POSTER_THEME_OPTIONS.map((theme) => (
+      {POSTER_THEME_OPTIONS.filter(
+        (theme) => showUniversityTemplate || theme.id !== 'university-custom'
+      ).map((theme) => (
         <button
           key={theme.id}
           type="button"

@@ -117,5 +117,7 @@ export type PosterTemplate =
   | 'emerald-luxe'
   | 'rose-gold'
   | 'midnight-silver'
-  | 'ocean-teal';
+  | 'ocean-teal'
+  | 'university-custom';
+export type PageLogo = 'none' | 'gsc-planet' | 'gscian-system' | 'gsc-radiantz';
 export type PosterPerPage = 'auto' | 1 | 4 | 6 | 9 | 12 | 16;

@@ -11,16 +11,19 @@ import {
   renderGroupPoster,
 } from '../lib/posterRenderer';
 import { updatePageMeta } from '../lib/seo';
+import { createStoredZip } from '../lib/zip';
 import type {
   PosterPerPage,
   PosterSize,
   PosterTemplate,
+  PageLogo,
   SiteSettings,
   Story,
   StoryCategory,
 } from '../types';
 import { GlassCard } from '../components/ui/Primitives';
 import { ThemeSwatches } from '../components/poster/ThemeSwatches';
+import { PageLogoSelector } from '../components/poster/PageLogoSelector';
 
 const CATEGORY_OPTIONS: StoryCategory[] = [
   'Medical',
@@ -52,6 +55,7 @@ export function PosterPage() {
   const [selectedCategories, setSelectedCategories] = useState<StoryCategory[]>(['Medical']);
   const [size, setSize] = useState<PosterSize>('portrait');
   const [template, setTemplate] = useState<PosterTemplate>('clean-light');
+  const [pageLogo, setPageLogo] = useState<PageLogo>('none');
   const [perPage, setPerPage] = useState<PosterPerPage>('auto');
   const [pageIndex, setPageIndex] = useState(0);
   const [rendering, setRendering] = useState(false);
@@ -60,6 +64,23 @@ export function PosterPage() {
     data: true,
     layout: true,
   });
+  const isUniversitySingle =
+    selectedCategories.length === 1 &&
+    selectedCategories[0] === 'University' &&
+    perPage === 1;
+  const debug =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('debug') === '1';
+
+  useEffect(() => {
+    if (isUniversitySingle) {
+      setTemplate('university-custom');
+    } else {
+      setTemplate((current) =>
+        current === 'university-custom' ? 'clean-light' : current
+      );
+    }
+  }, [isUniversitySingle]);
 
   const toggleSection = (key: keyof typeof openSections) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -133,13 +154,19 @@ export function PosterPage() {
       categories: selectedCategories,
       size,
       template,
+      pageLogo,
+      debug,
       pageIndex: safePageIndex,
       totalPages: pages.length,
       lang,
       siteDomain: settings.siteDomain,
-    }).finally(() => {
-      if (!cancelled) setRendering(false);
-    });
+    })
+      .catch((error: unknown) => {
+        notify(error instanceof Error ? error.message : 'Could not render poster.', 'error');
+      })
+      .finally(() => {
+        if (!cancelled) setRendering(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -152,8 +179,11 @@ export function PosterPage() {
     selectedCategories,
     size,
     template,
+    pageLogo,
+    debug,
     lang,
     settings.siteDomain,
+    notify,
   ]);
 
   const toggleCategory = (cat: StoryCategory) => {
@@ -166,16 +196,16 @@ export function PosterPage() {
     });
   };
 
-  const handleDownloadCurrent = async () => {
+  const handleDownloadCurrent = async (scale: 1 | 2 = 2) => {
     if (!canvasRef.current || pages.length === 0) return;
     setExporting('current');
     try {
-      const blob = await canvasToBlob(canvasRef.current);
+      const blob = await canvasToBlob(canvasRef.current, scale === 1 ? 0.5 : 1);
       downloadBlob(
         blob,
-        `gsc-success-stories-${selectedYear}-${size}-p${safePageIndex + 1}.png`
+        `gsc-success-stories-${selectedYear}-${size}-p${safePageIndex + 1}-${scale}x.png`
       );
-      notify(`Downloaded page ${safePageIndex + 1}.`, 'success');
+      notify(`Downloaded page ${safePageIndex + 1} (${scale}×).`, 'success');
     } catch {
       notify('Could not export current poster page.', 'error');
     } finally {
@@ -188,6 +218,44 @@ export function PosterPage() {
     setExporting('all');
     try {
       const offscreen = document.createElement('canvas');
+      if (template === 'university-custom') {
+        const files: { name: string; blob: Blob }[] = [];
+        for (let i = 0; i < pages.length; i += 1) {
+          const story = pages[i][0];
+          if (!story) continue;
+          await renderGroupPoster(offscreen, {
+            stories: [story],
+            layoutCount: 1,
+            allMatchingStories: matchingStories,
+            year: selectedYear,
+            categoriesLabel,
+            categories: selectedCategories,
+            size,
+            template,
+            pageLogo,
+            debug,
+            pageIndex: i,
+            totalPages: pages.length,
+            lang,
+            siteDomain: settings.siteDomain,
+          });
+          const slug = story.nameEn
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+          files.push({
+            name: `${selectedYear}-${slug || 'student'}-${story.id}.png`,
+            blob: await canvasToBlob(offscreen),
+          });
+        }
+        if (files.length === 0) throw new Error('No university student posters were rendered.');
+        downloadBlob(
+          await createStoredZip(files),
+          `university-success-stories-${selectedYear}.zip`
+        );
+        notify(`Downloaded ${files.length} student poster(s) as a ZIP.`, 'success');
+        return;
+      }
       for (let i = 0; i < pages.length; i += 1) {
         await renderGroupPoster(offscreen, {
           stories: pages[i],
@@ -198,6 +266,8 @@ export function PosterPage() {
           categories: selectedCategories,
           size,
           template,
+          pageLogo,
+          debug,
           pageIndex: i,
           totalPages: pages.length,
           lang,
@@ -362,22 +432,26 @@ export function PosterPage() {
 
                 <div>
                   <p className="text-xs font-medium text-[#C6B6E8] mb-2">{t.poster.size}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['square', 'portrait'] as PosterSize[]).map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setSize(opt)}
-                        className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
-                          size === opt
-                            ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
-                            : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
-                        }`}
-                      >
-                        {opt === 'square' ? t.poster.square : t.poster.portrait}
-                      </button>
-                    ))}
-                  </div>
+                  {template === 'university-custom' ? (
+                    <p className="text-xs text-[#C6B6E8]">1080 × 1230 (template size)</p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['square', 'portrait'] as PosterSize[]).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSize(opt)}
+                          className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                            size === opt
+                              ? 'bg-[#B794F6] text-[#14062B] border-[#B794F6]'
+                              : 'border-[#B794F6]/25 text-[#C6B6E8] hover:text-[#F5F0FF]'
+                          }`}
+                        >
+                          {opt === 'square' ? t.poster.square : t.poster.portrait}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -439,7 +513,16 @@ export function PosterPage() {
 
         <GlassCard className="order-2 min-w-0 p-4 lg:order-1 lg:col-start-1 lg:row-start-1 lg:col-span-4">
           <p className="mb-2 text-xs font-medium text-[#C6B6E8]">{t.poster.style}</p>
-          <ThemeSwatches value={template} onChange={setTemplate} />
+          <ThemeSwatches
+            value={template}
+            onChange={setTemplate}
+            showUniversityTemplate={isUniversitySingle}
+          />
+          {template === 'university-custom' && (
+            <div className="mt-3">
+              <PageLogoSelector value={pageLogo} onChange={setPageLogo} />
+            </div>
+          )}
         </GlassCard>
 
         <div className="order-4 flex min-w-0 flex-col gap-3 lg:order-3 lg:col-start-1 lg:row-start-3 lg:col-span-4">
@@ -447,15 +530,24 @@ export function PosterPage() {
             <button
               type="button"
               disabled={pages.length === 0 || exporting !== 'none' || rendering}
-              onClick={handleDownloadCurrent}
+              onClick={() => handleDownloadCurrent(2)}
               className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C9AEFF] to-[#9061E0] px-4 py-2.5 text-sm font-bold text-[#14062B] shadow-[0_0_24px_-6px_rgba(183,148,246,0.72)] hover:from-[#DFCEFF] hover:to-[#A47BF0] disabled:opacity-50 transition-colors whitespace-nowrap"
             >
               <Download className="h-4 w-4 shrink-0" />
               <span>
                 {exporting === 'current'
                   ? 'Generating...'
-                  : `Download${pages.length > 1 ? ` p.${safePageIndex + 1}` : ''}`}
+                  : `2× PNG${pages.length > 1 ? ` p.${safePageIndex + 1}` : ''}`}
               </span>
+            </button>
+            <button
+              type="button"
+              disabled={pages.length === 0 || exporting !== 'none' || rendering}
+              onClick={() => handleDownloadCurrent(1)}
+              className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-[#B794F6]/30 bg-[#1A0B33] px-3 py-2.5 text-xs font-semibold text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              <span>{exporting === 'current' ? 'Generating...' : '1× PNG'}</span>
             </button>
             <button
               type="button"
@@ -470,7 +562,12 @@ export function PosterPage() {
           <GlassCard className="p-4 space-y-2.5 rounded-2xl">
             <p className="text-xs text-[#9884BF] tabular-nums">
               {matchingStories.length} students · {pages.length} page(s) ·{' '}
-              {size === 'portrait' ? '2160×2700' : '2160×2160'} PNG (2×)
+              {template === 'university-custom'
+                ? '2160×2460'
+                : size === 'portrait'
+                  ? '2160×2700'
+                  : '2160×2160'}{' '}
+              PNG (2×)
             </p>
             <button
               type="button"
@@ -479,7 +576,13 @@ export function PosterPage() {
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#B794F6]/30 bg-[#1A0B33] px-4 py-2.5 text-sm font-medium text-[#E8DCFF] hover:bg-[#2A1450] disabled:opacity-50 transition-colors"
             >
               <Download className="h-4 w-4" />
-              <span>{exporting === 'all' ? 'Generating all...' : 'Download all pages'}</span>
+              <span>
+                {exporting === 'all'
+                  ? 'Generating all...'
+                  : template === 'university-custom'
+                    ? 'Download all students (ZIP)'
+                    : 'Download all pages'}
+              </span>
             </button>
           </GlassCard>
         </div>

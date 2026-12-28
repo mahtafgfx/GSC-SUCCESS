@@ -7,6 +7,9 @@ import {
   getInstitutionShortName,
 } from '../data/catalogs';
 import type { PosterSize, PosterTemplate, Story, StoryCategory } from '../types';
+import type { PageLogo } from '../types';
+import { PAGE_LOGO_ASSETS, UNIVERSITY_TEMPLATE } from '../config/universityTemplate';
+import type { UniversityTemplateSlot } from '../config/universityTemplate';
 import {
   drawCategoryBackgroundArtwork,
   drawCategoryEmblemBadge,
@@ -48,7 +51,7 @@ interface TemplatePalette {
   isLight: boolean;
 }
 
-const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
+const TEMPLATES: Record<Exclude<PosterTemplate, 'university-custom'>, TemplatePalette> = {
   'purple-night': {
     bgStops: ['#0B0419', '#1A0B33', '#2B1254'],
     titleGlow: 'rgba(183, 148, 246, 0.30)',
@@ -227,7 +230,7 @@ const TEMPLATES: Record<PosterTemplate, TemplatePalette> = {
   },
 };
 
-const TEMPLATE_LABELS: Record<PosterTemplate, string> = {
+const TEMPLATE_LABELS: Record<Exclude<PosterTemplate, 'university-custom'>, string> = {
   'purple-night': 'Purple Night',
   'clean-light': 'Clean Light',
   'gold-celebration': 'Gold Celebration',
@@ -238,13 +241,22 @@ const TEMPLATE_LABELS: Record<PosterTemplate, string> = {
   'ocean-teal': 'Ocean Teal',
 };
 
-export const POSTER_THEME_OPTIONS = (Object.keys(TEMPLATES) as PosterTemplate[]).map((id) => ({
-  id,
-  label: TEMPLATE_LABELS[id],
-  background: TEMPLATES[id].bgStops[1],
-  accent: TEMPLATES[id].swatchAccent,
-  text: TEMPLATES[id].textPrimary,
-}));
+export const POSTER_THEME_OPTIONS = [
+  ...(Object.keys(TEMPLATES) as Exclude<PosterTemplate, 'university-custom'>[]).map((id) => ({
+    id,
+    label: TEMPLATE_LABELS[id],
+    background: TEMPLATES[id].bgStops[1],
+    accent: TEMPLATES[id].swatchAccent,
+    text: TEMPLATES[id].textPrimary,
+  })),
+  {
+    id: 'university-custom' as const,
+    label: 'Custom Template',
+    background: '#321083',
+    accent: '#FFCC00',
+    text: '#FFFFFF',
+  },
+];
 
 const MEDAL_STYLES: Record<
   MedalRank,
@@ -805,12 +817,29 @@ export async function renderGroupPoster(
     categories?: StoryCategory[];
     size: PosterSize;
     template: PosterTemplate;
+    pageLogo?: PageLogo;
+    debug?: boolean;
     pageIndex: number;
     totalPages: number;
     lang: 'en' | 'bn';
     siteDomain?: string;
   }
 ): Promise<void> {
+  if (options.template === 'university-custom') {
+    if (
+      options.layoutCount !== 1 ||
+      options.stories.length !== 1 ||
+      options.stories[0].category !== 'University'
+    ) {
+      throw new Error('Custom Template requires exactly one University student per page.');
+    }
+    await renderUniversityPoster(canvas, options.stories[0], {
+      pageLogo: options.pageLogo ?? 'none',
+      debug: options.debug ?? false,
+    });
+    return;
+  }
+
   // Single student on page -> use the dedicated premium Individual Poster layout
   if (options.layoutCount === 1 && options.stories.length === 1) {
     await renderIndividualCard(canvas, options.stories[0], {
@@ -1086,6 +1115,14 @@ export async function renderIndividualCard(
     pageIndicator?: string;
   }
 ): Promise<void> {
+  if (options.template === 'university-custom') {
+    if (story.category !== 'University') {
+      throw new Error('Custom Template is only available for University students.');
+    }
+    await renderUniversityPoster(canvas, story, { pageLogo: 'none', debug: false });
+    return;
+  }
+
   await waitForFonts();
   const dims = getPosterDimensions(options.size);
   const { logicalWidth: W, logicalHeight: H, pixelWidth, pixelHeight, scale } = dims;
@@ -1370,7 +1407,272 @@ export async function renderIndividualCard(
   ctx.textAlign = 'left';
 }
 
-export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+function slotPixels(slot: UniversityTemplateSlot) {
+  return {
+    x: slot.x * UNIVERSITY_TEMPLATE.width,
+    y: slot.y * UNIVERSITY_TEMPLATE.height,
+    width: slot.width * UNIVERSITY_TEMPLATE.width,
+    height: slot.height * UNIVERSITY_TEMPLATE.height,
+  };
+}
+
+function drawImageContentInSlot(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  sourceBounds: { x: number; y: number; width: number; height: number },
+  slot: UniversityTemplateSlot
+) {
+  if (!img) return;
+  const bounds = slotPixels(slot);
+  const sx = sourceBounds.x * img.naturalWidth;
+  const sy = sourceBounds.y * img.naturalHeight;
+  const sw = sourceBounds.width * img.naturalWidth;
+  const sh = sourceBounds.height * img.naturalHeight;
+  const fitScale = Math.min(bounds.width / sw, bounds.height / sh);
+  const width = sw * fitScale;
+  const height = sh * fitScale;
+  ctx.drawImage(
+    img,
+    sx,
+    sy,
+    sw,
+    sh,
+    bounds.x + (bounds.width - width) / 2,
+    bounds.y + (bounds.height - height) / 2,
+    width,
+    height
+  );
+}
+
+function fitSlotText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  slot: UniversityTemplateSlot,
+  maxWidth: number
+) {
+  const bounds = slotPixels(slot);
+  const clean = text.trim();
+  if (!clean) return;
+
+  let fontSize = slot.fontSize;
+  ctx.textAlign = slot.alignment;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = slot.color;
+  while (fontSize > slot.minFontSize) {
+    ctx.font = `${slot.weight} ${fontSize}px "${slot.font.split(',')[0].replace(/"/g, '')}", ${slot.font.split(',').slice(1).join(',')}`;
+    if (ctx.measureText(clean).width <= maxWidth) break;
+    fontSize -= 1;
+  }
+  ctx.font = `${slot.weight} ${fontSize}px "${slot.font.split(',')[0].replace(/"/g, '')}", ${slot.font.split(',').slice(1).join(',')}`;
+  let display = clean;
+  if (ctx.measureText(display).width > maxWidth) {
+    while (display.length > 1 && ctx.measureText(`${display}...`).width > maxWidth) {
+      display = display.slice(0, -1);
+    }
+    display = `${display.trimEnd()}...`;
+  }
+  ctx.fillText(display, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, maxWidth);
+}
+
+function universityPosterName(institution: string): string {
+  const name = institution.trim();
+  if (/^(?:the )?university of dhaka$/i.test(name) || /dhaka university/i.test(name)) {
+    return 'DHAKA UNIVERSITY';
+  }
+  const ofMatch = name.match(/^(?:the )?university of (.+)$/i);
+  return (ofMatch ? `${ofMatch[1]} University` : name).toUpperCase();
+}
+
+function universityUnit(story: Story): string {
+  const unit = story.unit?.trim() ?? '';
+  const letter = unit.match(/^([A-Za-z])\s*(?:Unit\b.*)?$/i);
+  if (letter) return `${letter[1].toUpperCase()} UNIT`;
+  return (unit || story.subject || '').trim().toUpperCase();
+}
+
+function drawUniversityPhoto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  story: Story
+) {
+  const slot = UNIVERSITY_TEMPLATE.slots.photo;
+  const frame = slotPixels(slot);
+  const radius = 58;
+  const insetX = 19;
+  const insetY = 15;
+  const x = frame.x + insetX;
+  const y = frame.y + insetY;
+  const width = frame.width - insetX * 2;
+  const height = frame.height - insetY * 2;
+
+  ctx.save();
+  roundRect(ctx, frame.x, frame.y, frame.width, frame.height, radius);
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 8;
+  const border = ctx.createLinearGradient(frame.x, frame.y, frame.x + frame.width, frame.y);
+  border.addColorStop(0, UNIVERSITY_TEMPLATE.colors.photoBlue);
+  border.addColorStop(0.38, UNIVERSITY_TEMPLATE.colors.photoBlue);
+  border.addColorStop(0.49, UNIVERSITY_TEMPLATE.colors.photoBlueHighlight);
+  border.addColorStop(0.5, UNIVERSITY_TEMPLATE.colors.photoOrangeHighlight);
+  border.addColorStop(0.64, UNIVERSITY_TEMPLATE.colors.photoOrange);
+  border.addColorStop(1, UNIVERSITY_TEMPLATE.colors.photoOrange);
+  ctx.fillStyle = border;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x, y, width, height, radius - insetX);
+  ctx.clip();
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const targetRatio = width / height;
+    const imageRatio = img.naturalWidth / img.naturalHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = img.naturalWidth;
+    let sh = img.naturalHeight;
+    if (imageRatio > targetRatio) {
+      sw = img.naturalHeight * targetRatio;
+      sx = (img.naturalWidth - sw) / 2;
+    } else {
+      sh = img.naturalWidth / targetRatio;
+      sy = Math.max(0, (img.naturalHeight - sh) * 0.1);
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, width, height);
+  } else {
+    const fallback = ctx.createLinearGradient(x, y, x + width, y + height);
+    fallback.addColorStop(0, '#241046');
+    fallback.addColorStop(1, '#100622');
+    ctx.fillStyle = fallback;
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = '#F5F0FF';
+    ctx.font = '700 84px "Inter", "Noto Sans Bengali", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(initialsOf(story.nameEn), x + width / 2, y + height / 2);
+  }
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x, y, width, height, radius - insetX);
+  ctx.strokeStyle = UNIVERSITY_TEMPLATE.colors.photoShadow;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUniversityDebug(ctx: CanvasRenderingContext2D) {
+  const slots = UNIVERSITY_TEMPLATE.slots;
+  ctx.save();
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 2;
+  Object.entries(slots).forEach(([name, slot], index) => {
+    const bounds = slotPixels(slot);
+    ctx.strokeStyle = `hsl(${(index * 47) % 360} 100% 65%)`;
+    ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
+    ctx.setLineDash([]);
+    ctx.font = '600 14px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(name, bounds.x, Math.max(0, bounds.y - 16));
+    ctx.setLineDash([6, 4]);
+  });
+  ctx.restore();
+}
+
+async function renderUniversityPoster(
+  canvas: HTMLCanvasElement,
+  story: Story,
+  options: { pageLogo: PageLogo; debug: boolean }
+): Promise<void> {
+  await waitForFonts();
+  const imageUrls = [
+    UNIVERSITY_TEMPLATE.imageUrl,
+    COLLEGE_LOGO_URL,
+    story.photoUrl ? getPosterImageUrl(story.photoUrl, 920, 920) : '',
+    options.pageLogo === 'none' ? '' : PAGE_LOGO_ASSETS[options.pageLogo],
+  ];
+  const [templateImg, collegeLogo, studentImg, pageLogo] = await Promise.all(
+    imageUrls.map((url) => loadImage(url, /^https?:\/\//i.test(url)))
+  );
+  if (!templateImg) {
+    throw new Error(`Could not load local university template: ${UNIVERSITY_TEMPLATE.imageUrl}`);
+  }
+
+  const width = UNIVERSITY_TEMPLATE.width;
+  const height = UNIVERSITY_TEMPLATE.height;
+  canvas.width = width * UNIVERSITY_TEMPLATE.scale;
+  canvas.height = height * UNIVERSITY_TEMPLATE.scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create the university poster canvas.');
+  ctx.setTransform(UNIVERSITY_TEMPLATE.scale, 0, 0, UNIVERSITY_TEMPLATE.scale, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(templateImg, 0, 0, width, height);
+
+  drawUniversityPhoto(ctx, studentImg, story);
+  const slots = UNIVERSITY_TEMPLATE.slots;
+  const underline = slotPixels(slots.underline);
+  ctx.fillStyle = UNIVERSITY_TEMPLATE.colors.yellow;
+  ctx.fillRect(underline.x, underline.y, underline.width, underline.height + 2);
+
+  fitSlotText(ctx, story.nameEn.toUpperCase(), slots.name, width * slots.name.width);
+  if (typeof story.meritPosition === 'number' && story.meritPosition > 0) {
+    fitSlotText(
+      ctx,
+      `MERIT: ${String(story.meritPosition).padStart(2, '0')}`,
+      slots.merit,
+      width * slots.merit.width * 0.9
+    );
+  }
+  fitSlotText(
+    ctx,
+    universityPosterName(story.institution) || story.institution.toUpperCase(),
+    slots.universityName,
+    width * slots.universityName.width * 0.96
+  );
+  const unit = universityUnit(story);
+  if (unit) {
+    const unitBox = slotPixels(slots.unit);
+    ctx.save();
+    roundRect(ctx, unitBox.x, unitBox.y, unitBox.width, unitBox.height, unitBox.height / 2);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    fitSlotText(ctx, unit, slots.unit, width * slots.unit.width * 0.9);
+  }
+
+  drawImageContentInSlot(
+    ctx,
+    collegeLogo,
+    UNIVERSITY_TEMPLATE.imageContent.collegeLogo,
+    slots.collegeLogo
+  );
+  if (options.pageLogo !== 'none' && pageLogo) {
+    drawImageContentInSlot(
+      ctx,
+      pageLogo,
+      UNIVERSITY_TEMPLATE.imageContent.pageLogos[options.pageLogo],
+      slots.pageLogo
+    );
+  }
+  if (options.debug) drawUniversityDebug(ctx);
+}
+
+export function canvasToBlob(canvas: HTMLCanvasElement, outputScale = 1): Promise<Blob> {
+  if (outputScale !== 1) {
+    const scaled = document.createElement('canvas');
+    scaled.width = Math.round(canvas.width * outputScale);
+    scaled.height = Math.round(canvas.height * outputScale);
+    const ctx = scaled.getContext('2d');
+    if (!ctx) return Promise.reject(new Error('Could not create the scaled export canvas.'));
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+    canvas = scaled;
+  }
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
