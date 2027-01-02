@@ -32,6 +32,7 @@ export function SubmitPage() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [journeyOpen, setJourneyOpen] = useState(false);
   const [adviceOpen, setAdviceOpen] = useState(false);
 
   // Student photo cropper state
@@ -64,6 +65,7 @@ export function SubmitPage() {
       meritPosition: null,
       story: '',
       advice: '',
+      whatsappNumber: '',
       facebookUrl: '',
       publicEmail: '',
       phone: '',
@@ -193,6 +195,7 @@ export function SubmitPage() {
         meritPosition: null,
         story: '',
         advice: '',
+        whatsappNumber: '',
         facebookUrl: '',
         publicEmail: '',
         phone: '',
@@ -206,6 +209,7 @@ export function SubmitPage() {
       setPhotoFile(null);
       setPhotoBlob(null);
       setPhotoPreview('');
+      setJourneyOpen(false);
       setAdviceOpen(false);
       notify(t.submit.successTitle, 'success');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -386,6 +390,28 @@ export function SubmitPage() {
               {lang === 'bn'
                 ? 'এই ইমেইলটি আপনার প্রকাশিত গল্পে দেখানো হবে।'
                 : 'This address will be displayed publicly on your published story.'}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="whatsappNumber" className="mb-1.5 block text-xs font-medium text-[#C6B6E8]">
+              {t.submit.fields.whatsappNumber}
+            </label>
+            <input
+              id="whatsappNumber"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+880 1XXX-XXXXXX"
+              className="cosmic-input"
+              {...register('whatsappNumber')}
+            />
+            {errors.whatsappNumber && (
+              <p className="mt-1 text-xs text-rose-300">{errors.whatsappNumber.message}</p>
+            )}
+            <p className="mt-1 text-xs text-[#9884BF]">
+              {lang === 'bn'
+                ? 'আপনার প্রকাশিত গল্পে নম্বরটি দেখানো হবে।'
+                : 'If approved, this number will be shown on your published story.'}
             </p>
           </div>
 
@@ -580,6 +606,51 @@ export function SubmitPage() {
                 <p className="mt-1 text-xs text-rose-300">{errors.meritPosition.message}</p>
               )}
             </div>
+          </div>
+        </GlassCard>
+
+        <GlassCard className="overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={journeyOpen}
+            aria-controls="journey-panel"
+            onClick={() => setJourneyOpen((open) => !open)}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-6 py-4 text-left text-sm font-semibold text-[#F5F0FF] hover:bg-[#2A1450]/45 transition-colors sm:px-8"
+          >
+            <span>
+              {lang === 'bn' ? 'ভর্তির যাত্রা' : 'Admission Journey'}
+              <span className="ml-2 text-xs font-normal text-[#9884BF]">
+                ({lang === 'bn' ? 'ঐচ্ছিক' : 'optional'})
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`h-4 w-4 shrink-0 text-[#C6B6E8] transition-transform ${journeyOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+          <div
+            id="journey-panel"
+            hidden={!journeyOpen}
+            className="border-t border-[#B794F6]/15 px-6 py-4 sm:px-8"
+          >
+            <label htmlFor="story" className="sr-only">
+              {t.submit.fields.story}
+            </label>
+            <textarea
+              id="story"
+              rows={6}
+              maxLength={6000}
+              placeholder={
+                lang === 'bn'
+                  ? 'আপনার ভর্তি পরীক্ষার প্রস্তুতি ও অভিজ্ঞতার কথা লিখুন...'
+                  : 'Share your admission preparation, experience, and what helped you along the way...'
+              }
+              className="cosmic-input resize-y"
+              {...register('story')}
+            />
+            {errors.story && (
+              <p className="mt-1 text-xs text-rose-300">{errors.story.message}</p>
+            )}
           </div>
         </GlassCard>
 

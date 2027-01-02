@@ -50,6 +50,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
   );
   const [story, setStory] = useState(submission.story);
   const [advice, setAdvice] = useState(submission.advice || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(submission.whatsappNumber || '');
   const [facebookUrl, setFacebookUrl] = useState(submission.facebookUrl || '');
   const [publicEmail, setPublicEmail] = useState(submission.publicEmail || '');
   const [submittedByName, setSubmittedByName] = useState(submission.submittedByName || '');
@@ -122,6 +123,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
     meritPosition: meritPosition.trim() ? Number(meritPosition) : null,
     story: story.trim(),
     advice: advice.trim(),
+    whatsappNumber: whatsappNumber.trim(),
     facebookUrl: facebookUrl.trim(),
     publicEmail: publicEmail.trim().toLowerCase(),
     submittedByName: selfSubmitted ? '' : submittedByName.trim(),
@@ -488,6 +490,16 @@ export function AdminEditModal(props: AdminEditModalProps) {
           </label>
 
           <label className="block">
+            <span className="text-xs text-[#C6B6E8]">WhatsApp number (optional)</span>
+            <input
+              type="tel"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              className="cosmic-input mt-1 min-h-[44px] py-2 text-base sm:text-sm"
+            />
+          </label>
+
+          <label className="block">
             <span className="text-xs text-[#C6B6E8]">Public email (optional)</span>
             <input
               type="email"
@@ -498,7 +510,7 @@ export function AdminEditModal(props: AdminEditModalProps) {
           </label>
 
           <label className="block">
-            <span className="text-xs text-[#C6B6E8]">Success story</span>
+            <span className="text-xs text-[#C6B6E8]">Admission journey</span>
             <textarea
               rows={4}
               value={story}

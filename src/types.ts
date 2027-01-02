@@ -27,6 +27,7 @@ export interface Story {
   meritPosition?: number | null;
   story: string;
   advice?: string;
+  whatsappNumber?: string;
   facebookUrl?: string;
   publicEmail?: string;
   submittedByName?: string;
@@ -55,6 +56,7 @@ export interface Submission {
   meritPosition?: number | null;
   story: string;
   advice?: string;
+  whatsappNumber?: string;
   facebookUrl?: string;
   publicEmail?: string;
   phone: string;

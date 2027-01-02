@@ -203,6 +203,7 @@ export function StoryDetailPage() {
 
   const displayName =
     lang === 'bn' && story.nameBn?.trim() ? story.nameBn.trim() : story.nameEn;
+  const whatsappDigits = story.whatsappNumber?.replace(/\D/g, '') || '';
   const imgSrc = !imgFailed
     ? getOptimizedImageUrl(story.photoUrl, 720, 720) || CATEGORY_FALLBACK_IMAGE[story.category]
     : CATEGORY_FALLBACK_IMAGE[story.category];
@@ -295,6 +296,29 @@ export function StoryDetailPage() {
                   </dd>
                 </div>
               )}
+              {story.whatsappNumber?.trim() && (
+                <div className="col-span-2 min-w-0">
+                  <dt className="text-[#9884BF]">{lang === 'bn' ? 'হোয়াটসঅ্যাপ' : 'WhatsApp'}</dt>
+                  <dd className="mt-1.5">
+                    {whatsappDigits.length >= 6 && whatsappDigits.length <= 15 ? (
+                      <a
+                        href={`https://wa.me/${whatsappDigits}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-2 text-sm font-semibold text-[#D3BCFF] transition-colors hover:border-emerald-400/55 hover:bg-emerald-400/[0.14] hover:text-white"
+                      >
+                        <MessageCircle aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+                        <span>{story.whatsappNumber.trim()}</span>
+                        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="text-base font-medium text-[#F5F0FF]">
+                        {story.whatsappNumber.trim()}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
               {story.facebookUrl && (
                 <div className="col-span-2">
                   <dt className="text-[#9884BF]">{t.common.studentFacebookProfile}</dt>
@@ -330,7 +354,7 @@ export function StoryDetailPage() {
         {story.story?.trim() && (
           <div className="space-y-4">
             <h2 className="text-xl font-semibold text-[#F5F0FF]">
-              {lang === 'bn' ? 'সাফল্যের গল্প' : 'Admission journey'}
+              {lang === 'bn' ? 'ভর্তির যাত্রা' : 'Admission Journey'}
             </h2>
             <div className="space-y-4 text-base leading-[1.78] text-[#E5DAFA] whitespace-pre-line max-w-[70ch]">
               {story.story}

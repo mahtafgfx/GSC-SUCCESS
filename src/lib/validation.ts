@@ -55,6 +55,20 @@ export const submissionSchema = z.object({
     .transform((v) => (typeof v === 'number' && !Number.isNaN(v) ? v : null)),
   story: z.string().trim().max(6000, 'Story must be 6000 characters or fewer').optional().default(''),
   advice: z.string().trim().max(2500, 'Advice must be 2500 characters or fewer').optional().default(''),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .max(30, 'WhatsApp number is too long')
+    .refine(
+      (val) =>
+        val === '' ||
+        (/^[+()\d\s-]+$/.test(val) &&
+          val.replace(/\D/g, '').length >= 6 &&
+          val.replace(/\D/g, '').length <= 15),
+      'Please enter a valid WhatsApp number'
+    )
+    .optional()
+    .default(''),
   facebookUrl: optionalHttpsUrl.optional().default(''),
   publicEmail: z
     .string()

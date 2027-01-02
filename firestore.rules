@@ -84,7 +84,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'nameEn', 'nameBn', 'photoUrl', 'hscBatch', 'admissionYear', 'college',
           'category', 'institution', 'unit', 'subject', 'meritPosition', 'story',
-          'advice', 'facebookUrl', 'publicEmail', 'phone', 'email', 'proofUrl', 'proofVerified',
+          'advice', 'whatsappNumber', 'facebookUrl', 'publicEmail', 'phone', 'email', 'proofUrl', 'proofVerified',
           'submittedByName', 'selfSubmitted',
           'consent', 'status', 'rejectionNote', 'storyId', 'submittedAt', 'updatedAt'
         ])
@@ -102,6 +102,7 @@ service cloud.firestore {
         && isOptionalMerit(data)
         && isOptionalString(data, 'story', 6000)
         && isOptionalString(data, 'advice', 2500)
+        && isOptionalString(data, 'whatsappNumber', 30)
         && isOptionalUrl(data, 'facebookUrl', 400)
         && isOptionalEmail(data, 'publicEmail', 160)
         && isOptionalString(data, 'phone', 30)
@@ -131,7 +132,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'nameEn', 'nameBn', 'photoUrl', 'hscBatch', 'admissionYear', 'college',
           'category', 'institution', 'unit', 'subject', 'meritPosition', 'story',
-          'advice', 'facebookUrl', 'publicEmail', 'submittedByName', 'selfSubmitted', 'consent', 'verified',
+          'advice', 'whatsappNumber', 'facebookUrl', 'publicEmail', 'submittedByName', 'selfSubmitted', 'consent', 'verified',
           'featuredPin', 'featuredHidden', 'viewCount', 'publishedAt', 'updatedAt'
         ])
         && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 100
@@ -147,6 +148,7 @@ service cloud.firestore {
         && isOptionalMerit(data)
         && isOptionalString(data, 'story', 6000)
         && isOptionalString(data, 'advice', 2500)
+        && isOptionalString(data, 'whatsappNumber', 30)
         && isOptionalUrl(data, 'facebookUrl', 400)
         && isOptionalEmail(data, 'publicEmail', 160)
         && isOptionalString(data, 'submittedByName', 100)

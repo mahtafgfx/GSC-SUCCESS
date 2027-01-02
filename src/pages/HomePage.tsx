@@ -16,10 +16,8 @@ import { OdometerCounter } from '../components/ui/OdometerCounter';
 export function HomePage() {
   const { lang, reducedMotion, preloaderDone, markHomeHeroReady } = useApp();
   const t = getCopy(lang);
-  const heroImgRef = useRef<HTMLImageElement | null>(null);
   const counterGridRef = useRef<HTMLDivElement | null>(null);
   const [shouldAnimateEnter] = useState(() => !preloaderDone);
-  const [heroImgReady, setHeroImgReady] = useState(false);
   const [visibleCounterIndices, setVisibleCounterIndices] = useState<Set<number>>(
     () => new Set()
   );
@@ -56,16 +54,8 @@ export function HomePage() {
   }, [t.common.errorLoading]);
 
   useEffect(() => {
-    if (heroImgRef.current?.complete) {
-      setHeroImgReady(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (heroImgReady && !loading) {
-      markHomeHeroReady();
-    }
-  }, [heroImgReady, loading, markHomeHeroReady]);
+    markHomeHeroReady();
+  }, [markHomeHeroReady]);
 
   useEffect(() => {
     const grid = counterGridRef.current;
@@ -130,15 +120,13 @@ export function HomePage() {
       {/* Hero Section: text left, interactive wheel right, faint building image behind */}
       <section className="relative overflow-hidden border-b border-[#B794F6]/12 -mt-[88px] pt-[88px]">
         <img
-          ref={heroImgRef}
           src={ASSETS.heroCampus}
           alt="University domes beneath a starry purple night sky"
           width={1600}
           height={900}
           loading="eager"
+          fetchPriority="high"
           decoding="async"
-          onLoad={() => setHeroImgReady(true)}
-          onError={() => setHeroImgReady(true)}
           className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
           referrerPolicy="no-referrer"
         />

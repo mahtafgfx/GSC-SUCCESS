@@ -270,6 +270,7 @@ export async function createSubmission(
       meritPosition: values.meritPosition ?? null,
       story: (values.story || '').trim(),
       advice: (values.advice || '').trim(),
+      whatsappNumber: (values.whatsappNumber || '').trim(),
       facebookUrl: (values.facebookUrl || '').trim(),
       publicEmail: (values.publicEmail || '').trim().toLowerCase(),
       phone: (values.phone || '').trim(),
@@ -478,6 +479,7 @@ export async function approveSubmission(
       meritPosition: merged.meritPosition ?? null,
       story: (merged.story || '').trim(),
       advice: (merged.advice || '').trim(),
+      whatsappNumber: (merged.whatsappNumber || '').trim(),
       facebookUrl: (merged.facebookUrl || '').trim(),
       publicEmail: (merged.publicEmail || '').trim().toLowerCase(),
       submittedByName: merged.selfSubmitted ? '' : (merged.submittedByName || '').trim(),
@@ -531,6 +533,7 @@ function buildSubmissionEditableFields(sub: Submission) {
     meritPosition: sub.meritPosition ?? null,
     story: (sub.story || '').trim(),
     advice: (sub.advice || '').trim(),
+    whatsappNumber: (sub.whatsappNumber || '').trim(),
     facebookUrl: (sub.facebookUrl || '').trim(),
     publicEmail: (sub.publicEmail || '').trim().toLowerCase(),
     phone: (sub.phone || '').trim(),
@@ -613,7 +616,7 @@ export async function permanentlyDeleteSubmission(sub: Submission): Promise<void
 
 export async function updateStoryFields(
   storyId: string,
-  updates: Partial<Pick<Story, 'featuredPin' | 'featuredHidden' | 'verified' | 'nameEn' | 'nameBn' | 'college' | 'institution' | 'unit' | 'subject' | 'meritPosition' | 'admissionYear' | 'category' | 'story' | 'advice' | 'photoUrl' | 'publicEmail' | 'submittedByName' | 'selfSubmitted'>>
+  updates: Partial<Pick<Story, 'featuredPin' | 'featuredHidden' | 'verified' | 'nameEn' | 'nameBn' | 'college' | 'institution' | 'unit' | 'subject' | 'meritPosition' | 'admissionYear' | 'category' | 'story' | 'advice' | 'whatsappNumber' | 'photoUrl' | 'publicEmail' | 'submittedByName' | 'selfSubmitted'>>
 ): Promise<void> {
   const path = `stories/${storyId}`;
   try {

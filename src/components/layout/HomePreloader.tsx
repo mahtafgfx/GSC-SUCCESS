@@ -27,7 +27,7 @@ const STATUS_MESSAGES = [
   'Almost there…',
 ];
 
-const MIN_DISPLAY_MS = 600;
+const MIN_DISPLAY_MS = 250;
 const EXIT_DURATION_MS = 300;
 
 export function HomePreloader() {
@@ -72,7 +72,7 @@ export function HomePreloader() {
     };
   }, [phase]);
 
-  // Exit once BOTH minimum 600ms elapsed AND HomePage hero + data signaled ready
+  // Exit once the minimum display time has elapsed and HomePage content is mounted
   // (with a 15s safety cap so offline/blocked networks never hang forever)
   useEffect(() => {
     if (phase !== 'loading' || exitingRef.current) return;

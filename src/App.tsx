@@ -5,15 +5,29 @@ import { AppProvider } from './context/AppContext';
 import { Layout } from './components/layout/Layout';
 import { ErrorBoundary } from './components/ui/Primitives';
 import { HomePage } from './pages/HomePage';
-import { StoriesPage } from './pages/StoriesPage';
-import { SeniorAdvicesPage } from './pages/SeniorAdvicesPage';
-import { StoryDetailPage } from './pages/StoryDetailPage';
-import { SubmitPage } from './pages/SubmitPage';
-import { AboutPage } from './pages/AboutPage';
-import { ReportPage } from './pages/ReportPage';
-import { NotFoundPage } from './pages/NotFoundPage';
 
-// Lazy-load heavier pages for fast mobile initial load
+// Keep the initial bundle focused on the home page.
+const StoriesPage = lazy(() =>
+  import('./pages/StoriesPage').then((m) => ({ default: m.StoriesPage }))
+);
+const SeniorAdvicesPage = lazy(() =>
+  import('./pages/SeniorAdvicesPage').then((m) => ({ default: m.SeniorAdvicesPage }))
+);
+const StoryDetailPage = lazy(() =>
+  import('./pages/StoryDetailPage').then((m) => ({ default: m.StoryDetailPage }))
+);
+const SubmitPage = lazy(() =>
+  import('./pages/SubmitPage').then((m) => ({ default: m.SubmitPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ReportPage = lazy(() =>
+  import('./pages/ReportPage').then((m) => ({ default: m.ReportPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 const PosterPage = lazy(() =>
   import('./pages/PosterPage').then((m) => ({ default: m.PosterPage }))
 );
